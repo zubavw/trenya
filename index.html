@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Тренировки">
+<meta name="theme-color" content="#0a0a0a">
+<title>Программа тренировок</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #0a0a0a;
+    color: #f0f0f0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* ===== HEADER ===== */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid #1f1f1f;
+    padding: 12px 16px;
+  }
+  .header-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+  }
+  .header h1 {
+    margin: 0; font-size: 17px; font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .header-buttons { display: flex; gap: 6px; }
+  .icon-btn {
+    background: #1f1f1f; color: #ddd;
+    border: none; border-radius: 8px;
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  .icon-btn:active { background: #2a2a2a; }
+  .week-display {
+    margin-top: 6px;
+    font-size: 12px; color: #999;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .week-display strong { color: #ff6b35; }
+  .week-nav {
+    display: flex; align-items: center; gap: 8px;
+    background: #1a1a1a;
+    border-radius: 8px;
+    padding: 2px;
+  }
+  .week-nav button {
+    background: transparent; color: #aaa;
+    border: none; border-radius: 6px;
+    width: 26px; height: 26px;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer;
+  }
+  .week-nav button:active { background: #2a2a2a; }
+  .week-nav .week-num {
+    font-size: 12px; font-weight: 700;
+    color: #fff;
+    min-width: 60px; text-align: center;
+  }
+
+  /* ===== MAIN TABS (Тренировки / Прогресс / Питание) ===== */
+  .main-tabs {
+    display: flex;
+    background: #0a0a0a;
+    border-bottom: 1px solid #1f1f1f;
+    padding: 0 8px;
+  }
+  .main-tab {
+    flex: 1;
+    background: transparent;
+    color: #888;
+    border: none;
+    padding: 14px 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .main-tab.active {
+    color: #ff6b35;
+    border-bottom-color: #ff6b35;
+  }
+
+  .main-section { display: none; }
+  .main-section.active { display: block; }
+
+  /* ===== DAY TABS ===== */
+  .day-tabs {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 12px 16px;
+    background: #0a0a0a;
+    -webkit-overflow-scrolling: touch;
+    border-bottom: 1px solid #1f1f1f;
+  }
+  .day-tabs::-webkit-scrollbar { display: none; }
+  .day-tab {
+    flex-shrink: 0;
+    background: #1a1a1a;
+    color: #888;
+    border: 1px solid #262626;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    position: relative;
+  }
+  .day-tab.active {
+    background: #ff6b35;
+    color: #fff;
+    border-color: #ff6b35;
+  }
+  .day-tab.completed::after {
+    content: '✓';
+    position: absolute;
+    top: -4px; right: -4px;
+    background: #4ade80;
+    color: #000;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .day-tab .tab-label {
+    display: block; font-size: 10px; opacity: 0.7;
+    margin-bottom: 1px; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+
+  .day-content { display: none; padding: 16px; }
+  .day-content.active { display: block; }
+
+  /* ===== DAY HEADER ===== */
+  .day-header {
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #1a1a1a, #141414);
+    border-radius: 14px;
+    border: 1px solid #262626;
+  }
+  .day-header h2 {
+    margin: 0 0 4px; font-size: 19px; font-weight: 700;
+    letter-spacing: -0.4px;
+  }
+  .day-header p { margin: 0; color: #888; font-size: 13px; }
+  .progress-bar {
+    margin-top: 10px;
+    height: 4px; background: #262626; border-radius: 4px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, #ff6b35, #ffa500);
+    width: 0%; transition: width 0.4s ease;
+  }
+  .progress-text {
+    margin-top: 6px; font-size: 11px; color: #888;
+    display: flex; justify-content: space-between;
+  }
+  .complete-day-btn {
+    margin-top: 10px;
+    width: 100%;
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    color: #888;
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .complete-day-btn.done {
+    background: linear-gradient(90deg, #2d5a2d, #1f4a1f);
+    border-color: #4ade80;
+    color: #4ade80;
+  }
+
+  /* ===== EXERCISE CARD ===== */
+  .exercise {
+    background: #141414;
+    border: 1px solid #262626;
+    border-radius: 14px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .exercise.done {
+    border-color: #2d5a2d;
+    background: #0f1a0f;
+  }
+  .exercise-header {
+    display: flex; align-items: center;
+    padding: 14px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .checkbox {
+    width: 26px; height: 26px;
+    border: 2px solid #404040;
+    border-radius: 8px;
+    flex-shrink: 0;
+    margin-right: 12px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .exercise.done .checkbox {
+    background: #4ade80;
+    border-color: #4ade80;
+  }
+  .checkbox svg { width: 16px; height: 16px; opacity: 0; }
+  .exercise.done .checkbox svg { opacity: 1; }
+  .exercise-title {
+    flex: 1;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+  }
+  .exercise-title .sets {
+    display: block;
+    font-size: 12px;
+    color: #ff6b35;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+  .exercise.done .exercise-title { text-decoration: line-through; color: #666; }
+  .exercise.done .exercise-title .sets { color: #4a7c4a; }
+  .toggle-arrow {
+    color: #555; font-size: 22px;
+    transition: transform 0.25s;
+    flex-shrink: 0; margin-left: 8px;
+  }
+  .exercise.expanded .toggle-arrow { transform: rotate(180deg); }
+
+  .exercise-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .exercise.expanded .exercise-body { max-height: 4000px; }
+
+  /* ===== ILLUSTRATION ===== */
+  .exercise-illustration {
+    background: #f7f3eb;
+    padding: 14px;
+    border-top: 1px solid #262626;
+  }
+  .phases {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+  }
+  .phase {
+    flex: 1;
+    text-align: center;
+    position: relative;
+  }
+  .phase svg {
+    width: 100%;
+    max-width: 140px;
+    height: auto;
+    max-height: 200px;
+  }
+  .phase-label {
+    margin-top: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #555;
+  }
+  .phase-arrow {
+    color: #ff6b35;
+    font-size: 28px;
+    font-weight: 800;
+    padding: 0 4px;
+    flex-shrink: 0;
+  }
+
+  /* ===== DETAILS ===== */
+  .exercise-details {
+    padding: 14px 16px;
+    border-top: 1px solid #1f1f1f;
+  }
+  .technique-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #ff6b35;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .technique-text {
+    font-size: 13px;
+    color: #c0c0c0;
+    line-height: 1.55;
+    margin-bottom: 12px;
+  }
+  .technique-text:last-child { margin-bottom: 0; }
+
+  /* ===== WEIGHT TRACKER ===== */
+  .weight-tracker {
+    margin-top: 14px;
+    padding: 12px;
+    background: #0a0a0a;
+    border-radius: 10px;
+    border: 1px solid #262626;
+  }
+  .weight-tracker-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #888;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .last-week {
+    color: #ff6b35;
+    font-weight: 600;
+    font-size: 10px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .weight-inputs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .weight-input-group {
+    display: flex; flex-direction: column;
+  }
+  .weight-input-group label {
+    font-size: 10px; color: #666;
+    margin-bottom: 3px; text-align: center;
+  }
+  .weight-input {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 7px;
+    color: #f0f0f0;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+  .weight-input:focus { outline: none; border-color: #ff6b35; }
+  .weight-input.progress { border-color: #4ade80; }
+  .weight-input.regress { border-color: #f87171; }
+
+  /* ===== NOTES ===== */
+  .notes-section {
+    margin-top: 24px;
+    padding: 14px;
+    background: #141414;
+    border-radius: 14px;
+    border: 1px solid #262626;
+  }
+  .notes-section h3 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #ff6b35;
+    font-weight: 700;
+  }
+  .notes-section textarea {
+    width: 100%;
+    background: #0a0a0a;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    color: #f0f0f0;
+    padding: 10px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 70px;
+    -webkit-appearance: none;
+  }
+  .notes-section textarea:focus { outline: none; border-color: #ff6b35; }
+
+  /* ===== INFO BLOCK ===== */
+  .info-block {
+    margin: 16px;
+    padding: 14px 16px;
+    background: linear-gradient(135deg, #1a1410, #14100c);
+    border: 1px solid #2a2018;
+    border-radius: 12px;
+    font-size: 13px;
+    color: #c0c0c0;
+    line-height: 1.6;
+  }
+  .info-block strong { color: #ff6b35; }
+
+  /* ===== PROGRESS PAGE ===== */
+  .stat-card {
+    background: #141414;
+    border: 1px solid #262626;
+    border-radius: 14px;
+    padding: 16px;
+    margin: 0 16px 12px;
+  }
+  .stat-card h3 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #ff6b35;
+    font-weight: 700;
+  }
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 16px;
+  }
+  .stat-tile {
+    background: linear-gradient(135deg, #1a1a1a, #141414);
+    border: 1px solid #262626;
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+  }
+  .stat-tile .num {
+    font-size: 24px; font-weight: 800;
+    color: #ff6b35;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  .stat-tile .label {
+    font-size: 10px;
+    color: #888;
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .exercise-progress-item {
+    padding: 10px 0;
+    border-bottom: 1px solid #1f1f1f;
+  }
+  .exercise-progress-item:last-child { border-bottom: none; }
+  .epi-name {
+    font-size: 13px; font-weight: 600;
+    color: #f0f0f0;
+    margin-bottom: 6px;
+  }
+  .epi-row {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: #888;
+  }
+  .epi-row .val {
+    color: #f0f0f0; font-weight: 600;
+  }
+  .epi-row .delta {
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+  .delta.up { background: rgba(74,222,128,0.15); color: #4ade80; }
+  .delta.down { background: rgba(248,113,113,0.15); color: #f87171; }
+  .delta.same { background: rgba(150,150,150,0.15); color: #888; }
+  .delta.new { background: rgba(255,107,53,0.15); color: #ff6b35; }
+
+  .empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: #666;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .empty-state .icon { font-size: 36px; margin-bottom: 10px; }
+
+  /* ===== NUTRITION PAGE ===== */
+  .nutri-card {
+    background: #141414;
+    border: 1px solid #262626;
+    border-radius: 14px;
+    padding: 16px;
+    margin: 0 16px 12px;
+  }
+  .nutri-card h3 {
+    margin: 0 0 10px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ff6b35;
+  }
+  .nutri-row {
+    display: flex; justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #1f1f1f;
+    font-size: 13px;
+  }
+  .nutri-row:last-child { border-bottom: none; }
+  .nutri-row span:first-child { color: #aaa; }
+  .nutri-row span:last-child { color: #f0f0f0; font-weight: 600; }
+  .supplement-item {
+    padding: 10px 12px;
+    background: #0f0f0f;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .supplement-item strong { color: #ff6b35; }
+  .supplement-item .dosage { color: #aaa; font-size: 12px; margin-top: 2px; }
+
+  /* ===== FOOTER ===== */
+  .footer {
+    text-align: center;
+    padding: 24px 16px 40px;
+    color: #444;
+    font-size: 11px;
+  }
+
+  /* ===== MODAL ===== */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: #141414;
+    border: 1px solid #2a2a2a;
+    border-radius: 16px;
+    padding: 20px;
+    max-width: 320px;
+    width: 100%;
+  }
+  .modal h3 { margin: 0 0 10px; font-size: 16px; }
+  .modal p { font-size: 13px; color: #aaa; margin: 0 0 16px; }
+  .modal-buttons { display: flex; gap: 8px; }
+  .modal-buttons button {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-cancel { background: #2a2a2a; color: #ccc; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-primary { background: #ff6b35; color: #fff; }
+
+  .exercise-header:active { background: #1a1a1a; }
+
+  /* ===== PIN LOCK SCREEN ===== */
+  #pinLock {
+    position: fixed; inset: 0;
+    background: #0a0a0a;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #pinLock.hidden { display: none; }
+  .pin-logo {
+    font-size: 48px;
+    margin-bottom: 14px;
+  }
+  .pin-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: -0.4px;
+  }
+  .pin-subtitle {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 28px;
+  }
+  .pin-dots {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 36px;
+    transition: transform 0.3s;
+  }
+  .pin-dots.shake {
+    animation: shake 0.4s;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  .pin-dot {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    border: 2px solid #404040;
+    background: transparent;
+    transition: all 0.2s;
+  }
+  .pin-dot.filled {
+    background: #ff6b35;
+    border-color: #ff6b35;
+    transform: scale(1.1);
+  }
+  .pin-dot.error {
+    background: #f87171;
+    border-color: #f87171;
+  }
+  .pin-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 280px;
+    width: 100%;
+  }
+  .pin-key {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: #1a1a1a;
+    border: 1px solid #262626;
+    color: #f0f0f0;
+    font-size: 26px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.1s;
+    margin: 0 auto;
+  }
+  .pin-key:active {
+    background: #2a2a2a;
+    transform: scale(0.95);
+  }
+  .pin-key.empty {
+    background: transparent;
+    border: none;
+    cursor: default;
+  }
+  .pin-key.action {
+    background: transparent;
+    border: none;
+    font-size: 16px;
+    color: #888;
+  }
+  .pin-error-msg {
+    color: #f87171;
+    font-size: 13px;
+    margin-top: 18px;
+    min-height: 16px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .pin-error-msg.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- ===== PIN LOCK SCREEN ===== -->
+<div id="pinLock">
+  <div class="pin-logo">🔒</div>
+  <div class="pin-title">Программа тренировок</div>
+  <div class="pin-subtitle">Введите PIN-код</div>
+  <div class="pin-dots" id="pinDots">
+    <div class="pin-dot"></div>
+    <div class="pin-dot"></div>
+    <div class="pin-dot"></div>
+    <div class="pin-dot"></div>
+  </div>
+  <div class="pin-keypad" id="pinKeypad">
+    <button class="pin-key" data-num="1">1</button>
+    <button class="pin-key" data-num="2">2</button>
+    <button class="pin-key" data-num="3">3</button>
+    <button class="pin-key" data-num="4">4</button>
+    <button class="pin-key" data-num="5">5</button>
+    <button class="pin-key" data-num="6">6</button>
+    <button class="pin-key" data-num="7">7</button>
+    <button class="pin-key" data-num="8">8</button>
+    <button class="pin-key" data-num="9">9</button>
+    <button class="pin-key empty"></button>
+    <button class="pin-key" data-num="0">0</button>
+    <button class="pin-key action" id="pinDelete">⌫</button>
+  </div>
+  <div class="pin-error-msg" id="pinError"></div>
+</div>
+
+<div class="header">
+  <div class="header-row">
+    <h1>🔥 Тренировки</h1>
+    <div class="header-buttons">
+      <button class="icon-btn" onclick="showResetModal()" title="Сброс">↺</button>
+    </div>
+  </div>
+  <div class="week-display">
+    <span>Текущая неделя: <strong id="currentWeekLabel">Неделя 1</strong></span>
+    <div class="week-nav">
+      <button onclick="changeWeek(-1)">◀</button>
+      <span class="week-num" id="weekNumDisplay">Нед. 1</span>
+      <button onclick="changeWeek(1)">▶</button>
+    </div>
+  </div>
+</div>
+
+<div class="main-tabs">
+  <button class="main-tab active" data-section="workouts">Тренировки</button>
+  <button class="main-tab" data-section="progress">Прогресс</button>
+  <button class="main-tab" data-section="nutrition">Питание</button>
+</div>
+
+<!-- ========== WORKOUTS SECTION ========== -->
+<div class="main-section active" data-section="workouts">
+
+<div class="day-tabs" id="dayTabs">
+  <button class="day-tab active" data-day="1"><span class="tab-label">Пн</span>Верх A</button>
+  <button class="day-tab" data-day="2"><span class="tab-label">Вт</span>Низ A</button>
+  <button class="day-tab" data-day="3"><span class="tab-label">Чт</span>Верх Б</button>
+  <button class="day-tab" data-day="4"><span class="tab-label">Пт</span>Низ Б</button>
+</div>
+
+<!-- Контент дней генерируется JavaScript -->
+<div id="daysContainer"></div>
+
+<div class="info-block">
+  <strong>💡 Совет:</strong> Между подходами отдыхай 90–120 сек на базовых и 60–75 сек на изолирующих. Перед основным весом — 1–2 разминочных подхода.
+  <br><br>
+  <strong>📈 Прогрессия:</strong> Если сделал верхнюю границу повторов во всех подходах — на следующую неделю +2.5 кг.
+  <br><br>
+  <strong>🛏 Восстановление:</strong> 7–9 часов сна, 2 дня полного отдыха.
+</div>
+
+</div>
+
+<!-- ========== PROGRESS SECTION ========== -->
+<div class="main-section" data-section="progress">
+
+<div class="stats-row">
+  <div class="stat-tile">
+    <div class="num" id="totalWorkouts">0</div>
+    <div class="label">Всего<br>тренировок</div>
+  </div>
+  <div class="stat-tile">
+    <div class="num" id="currentStreak">0</div>
+    <div class="label">Текущий<br>стрик нед.</div>
+  </div>
+  <div class="stat-tile">
+    <div class="num" id="totalVolume">0</div>
+    <div class="label">Тонн<br>поднято</div>
+  </div>
+</div>
+
+<div class="stat-card">
+  <h3>📊 Прогресс по упражнениям</h3>
+  <p style="font-size:12px; color:#888; margin:0 0 12px;">
+    Сравнение лучшего веса этой недели с прошлой.
+  </p>
+  <div id="exerciseProgressList">
+    <div class="empty-state">
+      <div class="icon">📈</div>
+      Начни тренироваться и вписывать веса — здесь появится твой прогресс по каждому упражнению.
+    </div>
+  </div>
+</div>
+
+<div class="stat-card">
+  <h3>📅 История недель</h3>
+  <div id="weekHistory">
+    <div class="empty-state" style="padding:20px;">
+      Здесь будет показано, сколько тренировок ты завершил в каждой неделе.
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- ========== NUTRITION SECTION ========== -->
+<div class="main-section" data-section="nutrition">
+
+<div class="nutri-card">
+  <h3>🍽 Суточная норма (для рекомп.)</h3>
+  <div class="nutri-row"><span>Калории</span><span>2700–2800 ккал</span></div>
+  <div class="nutri-row"><span>Белок</span><span>145–175 г (1.8–2.2 г/кг)</span></div>
+  <div class="nutri-row"><span>Жиры</span><span>65–80 г (0.8–1 г/кг)</span></div>
+  <div class="nutri-row"><span>Углеводы</span><span>300–350 г</span></div>
+  <div class="nutri-row"><span>Вода</span><span>2.5–3.5 л</span></div>
+</div>
+
+<div class="nutri-card">
+  <h3>💊 Добавки</h3>
+  <div class="supplement-item">
+    <strong>Креатин моногидрат</strong>
+    <div class="dosage">5 г каждый день (без перерывов), в любое время с водой. Эффект накопится за 3–4 недели. +5–15% к силе.</div>
+  </div>
+  <div class="supplement-item">
+    <strong>Протеин (сывороточный)</strong>
+    <div class="dosage">1–2 порции по 25–30 г в день, если не добираешь белок из еды. После тренировки и/или между приёмами пищи.</div>
+  </div>
+  <div class="supplement-item">
+    <strong>Витамин D3</strong>
+    <div class="dosage">2000 МЕ в день, особенно осенью-зимой. Поддерживает тестостерон и кости.</div>
+  </div>
+  <div class="supplement-item">
+    <strong>Омега-3</strong>
+    <div class="dosage">1–2 г EPA+DHA в день. Восстановление, суставы, мозг.</div>
+  </div>
+  <div class="supplement-item">
+    <strong>Магний</strong>
+    <div class="dosage">300–400 мг вечером. Сон и восстановление.</div>
+  </div>
+  <div class="supplement-item" style="opacity:0.6;">
+    <strong>Аргинин</strong>
+    <div class="dosage">НЕ рекомендую — исследования показывают слабый эффект у здоровых людей. Лучше купить креатин или нормальную еду.</div>
+  </div>
+</div>
+
+<div class="nutri-card">
+  <h3>🥩 Источники белка</h3>
+  <div class="nutri-row"><span>Курица (грудка)</span><span>~31 г / 100 г</span></div>
+  <div class="nutri-row"><span>Говядина постная</span><span>~26 г / 100 г</span></div>
+  <div class="nutri-row"><span>Лосось / тунец</span><span>~22 г / 100 г</span></div>
+  <div class="nutri-row"><span>Творог 5%</span><span>~17 г / 100 г</span></div>
+  <div class="nutri-row"><span>Яйцо (1 шт)</span><span>~6 г</span></div>
+  <div class="nutri-row"><span>Греческий йогурт</span><span>~10 г / 100 г</span></div>
+  <div class="nutri-row"><span>Протеин (1 мерник)</span><span>~25 г</span></div>
+</div>
+
+<div class="info-block">
+  <strong>📌 Главное:</strong> Постоянство важнее идеального плана. 80% дней попадаешь в норму → результат гарантирован за полгода-год. Зефир, сладкое — только в пределах общей калорийности и редко (он не помогает мышцам).
+</div>
+
+</div>
+
+<!-- ===== MODAL ===== -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <h3>Что сбросить?</h3>
+    <p>Выбери, что именно очистить. Прогресс по неделям сохранится, если не выбрать «Полный сброс».</p>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <button class="btn-cancel" onclick="resetCurrentDay()">Только текущий день</button>
+      <button class="btn-cancel" onclick="resetCurrentWeek()">Всю текущую неделю</button>
+      <button class="btn-danger" onclick="resetAll()">Полный сброс (все недели)</button>
+      <button class="btn-primary" onclick="closeResetModal()" style="margin-top:6px;">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  Программа сохраняется автоматически. Веса и отметки привязаны к неделям — можно переключаться вперёд-назад без потерь.
+</div>
+
+<!-- ============================================== -->
+<!-- ===== ДАННЫЕ УПРАЖНЕНИЙ И SVG-ИЛЛЮСТРАЦИИ ===== -->
+<!-- ============================================== -->
+<script>
+// =============================================
+// === PIN LOCK ===
+// =============================================
+(function() {
+  const CORRECT_PIN = '5353';
+  const SESSION_KEY = 'pin_unlocked';
+
+  // Если уже разблокирован в этой сессии — скрыть сразу
+  try {
+    if (sessionStorage.getItem(SESSION_KEY) === '1') {
+      document.getElementById('pinLock').classList.add('hidden');
+      return;
+    }
+  } catch(e) {}
+
+  let entered = '';
+  const dots = document.querySelectorAll('#pinDots .pin-dot');
+  const errEl = document.getElementById('pinError');
+  const dotsEl = document.getElementById('pinDots');
+
+  function renderDots(errorMode) {
+    dots.forEach((d, i) => {
+      d.classList.toggle('filled', i < entered.length && !errorMode);
+      d.classList.toggle('error', errorMode);
+    });
+  }
+
+  function showError(msg) {
+    errEl.textContent = msg;
+    errEl.classList.add('show');
+    dotsEl.classList.add('shake');
+    renderDots(true);
+    setTimeout(() => {
+      errEl.classList.remove('show');
+      dotsEl.classList.remove('shake');
+      entered = '';
+      renderDots(false);
+    }, 900);
+  }
+
+  function pressKey(num) {
+    if (entered.length >= 4) return;
+    entered += num;
+    renderDots(false);
+    if (entered.length === 4) {
+      setTimeout(() => {
+        if (entered === CORRECT_PIN) {
+          try { sessionStorage.setItem(SESSION_KEY, '1'); } catch(e) {}
+          document.getElementById('pinLock').style.transition = 'opacity 0.3s';
+          document.getElementById('pinLock').style.opacity = '0';
+          setTimeout(() => {
+            document.getElementById('pinLock').classList.add('hidden');
+          }, 300);
+        } else {
+          showError('Неверный PIN-код');
+        }
+      }, 150);
+    }
+  }
+
+  function pressDelete() {
+    if (entered.length === 0) return;
+    entered = entered.slice(0, -1);
+    renderDots(false);
+  }
+
+  document.querySelectorAll('#pinKeypad .pin-key[data-num]').forEach(btn => {
+    btn.addEventListener('click', () => pressKey(btn.dataset.num));
+  });
+  document.getElementById('pinDelete').addEventListener('click', pressDelete);
+
+  // Поддержка ввода с физической клавиатуры (для отладки на компе)
+  document.addEventListener('keydown', (e) => {
+    if (document.getElementById('pinLock').classList.contains('hidden')) return;
+    if (e.key >= '0' && e.key <= '9') pressKey(e.key);
+    else if (e.key === 'Backspace') pressDelete();
+  });
+})();
+
+// =============================================
+// === SVG-ИЛЛЮСТРАЦИИ ===
+// =============================================
+const SVG_COLORS = {
+  body: '#3a3a3a',
+  skin: '#d4a574',
+  pants: '#2b4a7f',
+  shirt: '#4a4a4a',
+  equip: '#1a1a1a',
+  bar: '#666',
+  arrow: '#ff6b35',
+  floor: '#999',
+  bench: '#555'
+};
+
+// Утилитарные функции для рисования
+const stick = {
+  // Человек-фигурка стоя
+  standing: (cx, baseY, color='#3a3a3a') => `
+    <circle cx="${cx}" cy="${baseY-90}" r="12" fill="${SVG_COLORS.skin}" stroke="#000" stroke-width="1.5"/>
+    <line x1="${cx}" y1="${baseY-78}" x2="${cx}" y2="${baseY-30}" stroke="${color}" stroke-width="14" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${baseY-30}" x2="${cx-8}" y2="${baseY}" stroke="${color}" stroke-width="9" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${baseY-30}" x2="${cx+8}" y2="${baseY}" stroke="${color}" stroke-width="9" stroke-linecap="round"/>
+  `
+};
+
+// Каждый ключ - название упражнения, значение - массив из 2 SVG (старт, финиш)
+const EXERCISES_SVG = {
+
+  'bench_press': [
+    // СТАРТ: штанга вверху на прямых руках
+    `<svg viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Скамья -->
+      <rect x="20" y="130" width="120" height="12" fill="#555" rx="2"/>
+      <rect x="25" y="142" width="6" height="35" fill="#3a3a3a"/>
+      <rect x="129" y="142" width="6" height="35" fill="#3a3a3a"/>
+      <!-- Туловище лёжа -->
+      <ellipse cx="80" cy="126" rx="36" ry="10" fill="#3a3a3a"/>
+      <!-- Голова -->
+      <circle cx="118" cy="124" r="10" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Ноги -->
+      <line x1="50" y1="128" x2="35" y2="170" stroke="#2b4a7f" stroke-width="10" stroke-linecap="round"/>
+      <line x1="60" y1="128" x2="50" y2="170" stroke="#2b4a7f" stroke-width="10" stroke-linecap="round"/>
+      <!-- Руки ВВЕРХ (прямые) -->
+      <line x1="80" y1="120" x2="80" y2="60" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="95" y1="120" x2="95" y2="60" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга -->
+      <rect x="20" y="56" width="135" height="6" fill="#666" rx="2"/>
+      <rect x="10" y="44" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <rect x="150" y="44" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <!-- Пол -->
+      <line x1="0" y1="180" x2="160" y2="180" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: штанга на груди (или внизу)
+    `<svg viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="130" width="120" height="12" fill="#555" rx="2"/>
+      <rect x="25" y="142" width="6" height="35" fill="#3a3a3a"/>
+      <rect x="129" y="142" width="6" height="35" fill="#3a3a3a"/>
+      <ellipse cx="80" cy="126" rx="36" ry="10" fill="#3a3a3a"/>
+      <circle cx="118" cy="124" r="10" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="50" y1="128" x2="35" y2="170" stroke="#2b4a7f" stroke-width="10" stroke-linecap="round"/>
+      <line x1="60" y1="128" x2="50" y2="170" stroke="#2b4a7f" stroke-width="10" stroke-linecap="round"/>
+      <!-- Руки СОГНУТЫ, локти в стороны -->
+      <line x1="80" y1="120" x2="55" y2="105" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="55" y1="105" x2="70" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="95" y1="120" x2="105" y2="105" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="105" y1="105" x2="90" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга на груди -->
+      <rect x="20" y="112" width="135" height="6" fill="#666" rx="2"/>
+      <rect x="10" y="100" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <rect x="150" y="100" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <line x1="0" y1="180" x2="160" y2="180" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'squat': [
+    // СТАРТ: стоя со штангой
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Штанга на трапециях -->
+      <rect x="20" y="40" width="120" height="6" fill="#666" rx="2"/>
+      <rect x="10" y="28" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <rect x="140" y="28" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <!-- Голова -->
+      <circle cx="80" cy="32" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Туловище вертикальное -->
+      <line x1="80" y1="45" x2="80" y2="120" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Руки на грифе -->
+      <line x1="60" y1="50" x2="60" y2="70" stroke="#d4a574" stroke-width="8" stroke-linecap="round"/>
+      <line x1="100" y1="50" x2="100" y2="70" stroke="#d4a574" stroke-width="8" stroke-linecap="round"/>
+      <!-- Ноги ПРЯМЫЕ -->
+      <line x1="70" y1="120" x2="65" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="90" y1="120" x2="95" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Стопы -->
+      <rect x="50" y="195" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="195" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: внизу приседа
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Штанга осталась на трапециях -->
+      <rect x="20" y="80" width="120" height="6" fill="#666" rx="2"/>
+      <rect x="10" y="68" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <rect x="140" y="68" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <circle cx="80" cy="72" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Туловище чуть наклонено -->
+      <line x1="80" y1="85" x2="76" y2="145" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <line x1="60" y1="90" x2="60" y2="110" stroke="#d4a574" stroke-width="8" stroke-linecap="round"/>
+      <line x1="100" y1="90" x2="100" y2="110" stroke="#d4a574" stroke-width="8" stroke-linecap="round"/>
+      <!-- Бёдра ПАРАЛЛЕЛЬНО полу -->
+      <line x1="70" y1="145" x2="45" y2="155" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="90" y1="145" x2="115" y2="155" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Голени почти вертикально -->
+      <line x1="45" y1="155" x2="50" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="115" y1="155" x2="110" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="35" y="195" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="95" y="195" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'deadlift': [
+    // СТАРТ: внизу, штанга на полу, спина прямая
+    `<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Голова -->
+      <circle cx="115" cy="55" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Туловище НАКЛОНЕНО (~45°) -->
+      <line x1="115" y1="65" x2="80" y2="105" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <!-- Бёдра -->
+      <line x1="80" y1="105" x2="75" y2="140" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Голени почти вертикально -->
+      <line x1="75" y1="140" x2="80" y2="175" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Руки вниз к штанге -->
+      <line x1="80" y1="105" x2="78" y2="160" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="92" y1="105" x2="90" y2="160" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга на полу -->
+      <rect x="15" y="158" width="140" height="6" fill="#666" rx="2"/>
+      <circle cx="20" cy="161" r="16" fill="#1a1a1a"/>
+      <circle cx="150" cy="161" r="16" fill="#1a1a1a"/>
+      <!-- Стопа -->
+      <rect x="65" y="175" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="190" x2="180" y2="190" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: вверху, выпрямился
+    `<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="85" cy="30" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Туловище ВЕРТИКАЛЬНО -->
+      <line x1="85" y1="42" x2="85" y2="115" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Ноги прямые -->
+      <line x1="76" y1="115" x2="72" y2="175" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="94" y1="115" x2="98" y2="175" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Руки прямые вниз со штангой -->
+      <line x1="73" y1="55" x2="73" y2="125" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="97" y1="55" x2="97" y2="125" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга на уровне бёдер -->
+      <rect x="15" y="122" width="140" height="6" fill="#666" rx="2"/>
+      <circle cx="20" cy="125" r="16" fill="#1a1a1a"/>
+      <circle cx="150" cy="125" r="16" fill="#1a1a1a"/>
+      <rect x="55" y="175" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="85" y="175" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="190" x2="180" y2="190" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'barbell_row': [
+    // СТАРТ: наклонился, штанга висит на прямых руках
+    `<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="125" cy="65" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Туловище наклонено ~45° -->
+      <line x1="125" y1="75" x2="75" y2="115" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <!-- Ноги слегка согнуты -->
+      <line x1="70" y1="115" x2="65" y2="170" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="85" y1="115" x2="90" y2="170" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Руки прямые вниз -->
+      <line x1="78" y1="115" x2="75" y2="155" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="90" y1="115" x2="88" y2="155" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга висит -->
+      <rect x="15" y="153" width="140" height="6" fill="#666" rx="2"/>
+      <circle cx="20" cy="156" r="14" fill="#1a1a1a"/>
+      <circle cx="150" cy="156" r="14" fill="#1a1a1a"/>
+      <rect x="50" y="170" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="170" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="185" x2="180" y2="185" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: тяга к поясу, локти отведены назад
+    `<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="125" cy="65" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="125" y1="75" x2="75" y2="115" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <line x1="70" y1="115" x2="65" y2="170" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="85" y1="115" x2="90" y2="170" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Руки СОГНУТЫ, локти вверх-назад -->
+      <line x1="78" y1="115" x2="100" y2="95" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="100" y1="95" x2="85" y2="120" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="90" y1="115" x2="112" y2="95" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="112" y1="95" x2="95" y2="120" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга подтянута к корпусу -->
+      <rect x="15" y="118" width="140" height="6" fill="#666" rx="2"/>
+      <circle cx="20" cy="121" r="14" fill="#1a1a1a"/>
+      <circle cx="150" cy="121" r="14" fill="#1a1a1a"/>
+      <rect x="50" y="170" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="170" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="185" x2="180" y2="185" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'overhead_press': [
+    // СТАРТ: штанга на уровне ключиц
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="50" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="62" x2="80" y2="135" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Руки согнуты на уровне ключиц -->
+      <line x1="68" y1="68" x2="55" y2="90" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="55" y1="90" x2="65" y2="75" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="92" y1="68" x2="105" y2="90" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="105" y1="90" x2="95" y2="75" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга на ключицах -->
+      <rect x="15" y="72" width="130" height="6" fill="#666" rx="2"/>
+      <rect x="5" y="60" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <rect x="141" y="60" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <!-- Ноги -->
+      <line x1="72" y1="135" x2="68" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="88" y1="135" x2="92" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="55" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: штанга над головой
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="62" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="74" x2="80" y2="140" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Руки ПРЯМЫЕ вверх -->
+      <line x1="70" y1="78" x2="70" y2="30" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="90" y1="78" x2="90" y2="30" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга над головой -->
+      <rect x="15" y="26" width="130" height="6" fill="#666" rx="2"/>
+      <rect x="5" y="14" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <rect x="141" y="14" width="14" height="30" fill="#1a1a1a" rx="3"/>
+      <line x1="72" y1="140" x2="68" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="88" y1="140" x2="92" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="55" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'dumbbell_shoulder_press': [
+    // СТАРТ: сидя, гантели на уровне ушей
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Скамья -->
+      <rect x="55" y="170" width="50" height="10" fill="#555" rx="2"/>
+      <rect x="60" y="125" width="6" height="55" fill="#3a3a3a"/>
+      <circle cx="80" cy="60" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="72" x2="80" y2="135" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Руки согнуты, локти ниже плеч -->
+      <line x1="68" y1="78" x2="50" y2="95" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="50" y1="95" x2="55" y2="70" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="92" y1="78" x2="110" y2="95" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="110" y1="95" x2="105" y2="70" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гантели у ушей -->
+      <rect x="40" y="60" width="30" height="14" fill="#1a1a1a" rx="3"/>
+      <rect x="35" y="55" width="6" height="24" fill="#1a1a1a"/>
+      <rect x="69" y="55" width="6" height="24" fill="#1a1a1a"/>
+      <rect x="90" y="60" width="30" height="14" fill="#1a1a1a" rx="3"/>
+      <rect x="85" y="55" width="6" height="24" fill="#1a1a1a"/>
+      <rect x="119" y="55" width="6" height="24" fill="#1a1a1a"/>
+      <!-- Ноги -->
+      <line x1="72" y1="170" x2="55" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="90" y1="170" x2="105" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: гантели подняты вверх
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <rect x="55" y="170" width="50" height="10" fill="#555" rx="2"/>
+      <rect x="60" y="125" width="6" height="55" fill="#3a3a3a"/>
+      <circle cx="80" cy="60" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="72" x2="80" y2="135" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Руки вверх (не полностью прямые) -->
+      <line x1="68" y1="78" x2="62" y2="35" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="92" y1="78" x2="98" y2="35" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гантели вверху -->
+      <rect x="47" y="20" width="30" height="14" fill="#1a1a1a" rx="3"/>
+      <rect x="42" y="15" width="6" height="24" fill="#1a1a1a"/>
+      <rect x="76" y="15" width="6" height="24" fill="#1a1a1a"/>
+      <rect x="83" y="20" width="30" height="14" fill="#1a1a1a" rx="3"/>
+      <rect x="78" y="15" width="6" height="24" fill="#1a1a1a"/>
+      <rect x="112" y="15" width="6" height="24" fill="#1a1a1a"/>
+      <line x1="72" y1="170" x2="55" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="90" y1="170" x2="105" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'pullup': [
+    // СТАРТ: висит на прямых руках
+    `<svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Перекладина -->
+      <rect x="10" y="15" width="120" height="6" fill="#666" rx="2"/>
+      <rect x="10" y="15" width="4" height="30" fill="#1a1a1a"/>
+      <rect x="126" y="15" width="4" height="30" fill="#1a1a1a"/>
+      <!-- Руки ПРЯМЫЕ вверх -->
+      <line x1="40" y1="22" x2="55" y2="100" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="100" y1="22" x2="85" y2="100" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Голова НИЖЕ перекладины -->
+      <circle cx="70" cy="105" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Туловище -->
+      <line x1="70" y1="115" x2="70" y2="175" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <!-- Ноги слегка согнуты -->
+      <line x1="62" y1="175" x2="55" y2="205" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="78" y1="175" x2="85" y2="205" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+    </svg>`,
+    // ФИНИШ: подбородок над перекладиной
+    `<svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="40" width="120" height="6" fill="#666" rx="2"/>
+      <rect x="10" y="40" width="4" height="30" fill="#1a1a1a"/>
+      <rect x="126" y="40" width="4" height="30" fill="#1a1a1a"/>
+      <!-- Руки СОГНУТЫ -->
+      <line x1="40" y1="47" x2="50" y2="35" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="50" y1="35" x2="58" y2="60" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="100" y1="47" x2="90" y2="35" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="90" y1="35" x2="82" y2="60" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Голова НАД перекладиной -->
+      <circle cx="70" cy="30" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="60" x2="70" y2="140" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <line x1="62" y1="140" x2="55" y2="180" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="78" y1="140" x2="85" y2="180" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+    </svg>`
+  ],
+
+  'biceps_curl': [
+    // СТАРТ: руки прямые внизу
+    `<svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="70" cy="35" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="47" x2="70" y2="125" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Руки прямые вниз -->
+      <line x1="58" y1="55" x2="55" y2="135" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="82" y1="55" x2="85" y2="135" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга внизу -->
+      <rect x="20" y="135" width="100" height="5" fill="#666" rx="2"/>
+      <rect x="10" y="128" width="14" height="20" fill="#1a1a1a" rx="2"/>
+      <rect x="116" y="128" width="14" height="20" fill="#1a1a1a" rx="2"/>
+      <!-- Ноги -->
+      <line x1="62" y1="125" x2="58" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="78" y1="125" x2="82" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="0" y1="205" x2="140" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: руки согнуты, штанга у груди
+    `<svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="70" cy="35" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="47" x2="70" y2="125" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Плечо вниз -->
+      <line x1="58" y1="55" x2="55" y2="90" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="82" y1="55" x2="85" y2="90" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Предплечье согнуто к груди -->
+      <line x1="55" y1="90" x2="65" y2="70" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="85" y1="90" x2="75" y2="70" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга у груди -->
+      <rect x="20" y="65" width="100" height="5" fill="#666" rx="2"/>
+      <rect x="10" y="58" width="14" height="20" fill="#1a1a1a" rx="2"/>
+      <rect x="116" y="58" width="14" height="20" fill="#1a1a1a" rx="2"/>
+      <line x1="62" y1="125" x2="58" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="78" y1="125" x2="82" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="0" y1="205" x2="140" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'triceps_extension': [
+    // СТАРТ: лёжа, руки прямые вверх со штангой
+    `<svg viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="130" width="120" height="12" fill="#555" rx="2"/>
+      <rect x="25" y="142" width="6" height="35" fill="#3a3a3a"/>
+      <rect x="129" y="142" width="6" height="35" fill="#3a3a3a"/>
+      <ellipse cx="80" cy="126" rx="36" ry="10" fill="#3a3a3a"/>
+      <circle cx="118" cy="124" r="10" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="50" y1="128" x2="35" y2="170" stroke="#2b4a7f" stroke-width="10" stroke-linecap="round"/>
+      <line x1="60" y1="128" x2="50" y2="170" stroke="#2b4a7f" stroke-width="10" stroke-linecap="round"/>
+      <!-- Руки прямые вверх -->
+      <line x1="85" y1="120" x2="83" y2="55" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="100" y1="120" x2="98" y2="55" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- EZ-гриф вверху -->
+      <path d="M 55 50 Q 90 42 125 50" stroke="#666" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <rect x="45" y="42" width="14" height="16" fill="#1a1a1a" rx="2"/>
+      <rect x="121" y="42" width="14" height="16" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="180" x2="160" y2="180" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: предплечья опущены к голове, локти зафиксированы
+    `<svg viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="130" width="120" height="12" fill="#555" rx="2"/>
+      <rect x="25" y="142" width="6" height="35" fill="#3a3a3a"/>
+      <rect x="129" y="142" width="6" height="35" fill="#3a3a3a"/>
+      <ellipse cx="80" cy="126" rx="36" ry="10" fill="#3a3a3a"/>
+      <circle cx="118" cy="124" r="10" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="50" y1="128" x2="35" y2="170" stroke="#2b4a7f" stroke-width="10" stroke-linecap="round"/>
+      <line x1="60" y1="128" x2="50" y2="170" stroke="#2b4a7f" stroke-width="10" stroke-linecap="round"/>
+      <!-- Плечи вверх (зафиксированы) -->
+      <line x1="85" y1="120" x2="83" y2="65" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="100" y1="120" x2="98" y2="65" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Предплечья согнуты к голове -->
+      <line x1="83" y1="65" x2="118" y2="100" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="98" y1="65" x2="125" y2="100" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гриф у головы -->
+      <path d="M 105 105 Q 122 100 138 105" stroke="#666" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <line x1="0" y1="180" x2="160" y2="180" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'romanian_deadlift': [
+    // СТАРТ: стоя со штангой
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="30" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="42" x2="80" y2="120" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Руки прямые вниз -->
+      <line x1="68" y1="50" x2="65" y2="130" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="92" y1="50" x2="95" y2="130" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга на бёдрах -->
+      <rect x="15" y="130" width="130" height="5" fill="#666" rx="2"/>
+      <circle cx="20" cy="132" r="13" fill="#1a1a1a"/>
+      <circle cx="140" cy="132" r="13" fill="#1a1a1a"/>
+      <!-- Ноги ПРЯМЫЕ -->
+      <line x1="72" y1="120" x2="68" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="88" y1="120" x2="92" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="55" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: наклон вперёд, штанга на уровне голеней
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="115" cy="65" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Туловище наклонено -->
+      <line x1="115" y1="75" x2="75" y2="115" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Ноги слегка согнуты -->
+      <line x1="72" y1="115" x2="70" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="85" y1="115" x2="87" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Руки прямые висят -->
+      <line x1="75" y1="115" x2="73" y2="170" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="88" y1="115" x2="86" y2="170" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Штанга на уровне голеней -->
+      <rect x="15" y="167" width="130" height="5" fill="#666" rx="2"/>
+      <circle cx="20" cy="169" r="13" fill="#1a1a1a"/>
+      <circle cx="140" cy="169" r="13" fill="#1a1a1a"/>
+      <rect x="55" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'lunge': [
+    // СТАРТ: стоя с гантелями
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="30" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="42" x2="80" y2="120" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <line x1="68" y1="50" x2="60" y2="130" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="92" y1="50" x2="100" y2="130" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гантели -->
+      <rect x="50" y="128" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="46" y="123" width="6" height="20" fill="#1a1a1a"/>
+      <rect x="70" y="123" width="6" height="20" fill="#1a1a1a"/>
+      <rect x="90" y="128" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="86" y="123" width="6" height="20" fill="#1a1a1a"/>
+      <rect x="110" y="123" width="6" height="20" fill="#1a1a1a"/>
+      <line x1="72" y1="120" x2="70" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="88" y1="120" x2="90" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="58" y="195" width="26" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="78" y="195" width="26" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="160" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: выпад вперёд
+    `<svg viewBox="0 0 180 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="90" cy="40" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="90" y1="52" x2="90" y2="130" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <line x1="78" y1="60" x2="70" y2="140" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="102" y1="60" x2="110" y2="140" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <rect x="60" y="138" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="100" y="138" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <!-- ПЕРЕДНЯЯ нога согнута 90° -->
+      <line x1="95" y1="130" x2="135" y2="160" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="135" y1="160" x2="138" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- ЗАДНЯЯ нога вытянута, колено почти на полу -->
+      <line x1="85" y1="130" x2="55" y2="170" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="55" y1="170" x2="40" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="125" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="28" y="195" width="28" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="180" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'calf_raise': [
+    // СТАРТ: стопы плоско на полу
+    `<svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="70" cy="35" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="47" x2="70" y2="130" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <line x1="58" y1="55" x2="50" y2="140" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="82" y1="55" x2="90" y2="140" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <rect x="40" y="138" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="138" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <line x1="62" y1="130" x2="60" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="78" y1="130" x2="80" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Стопы ПЛОСКО -->
+      <rect x="48" y="195" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="62" y="195" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="140" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: на носках, пятки подняты
+    `<svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="70" cy="25" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="37" x2="70" y2="120" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <line x1="58" y1="45" x2="50" y2="130" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="82" y1="45" x2="90" y2="130" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <rect x="40" y="128" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="128" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <line x1="62" y1="120" x2="60" y2="185" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="78" y1="120" x2="80" y2="185" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- НА НОСКАХ - пятка вверх -->
+      <path d="M 50 185 L 78 185 L 70 200 Z" fill="#1a1a1a"/>
+      <path d="M 62 185 L 90 185 L 82 200 Z" fill="#1a1a1a"/>
+      <line x1="0" y1="205" x2="140" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'plank': [
+    // СТАРТ: планка (статика)
+    `<svg viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg">
+      <!-- Тело прямая линия -->
+      <line x1="200" y1="60" x2="60" y2="60" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Голова -->
+      <circle cx="50" cy="58" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Предплечья опора -->
+      <line x1="62" y1="70" x2="62" y2="110" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="62" y1="110" x2="85" y2="110" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Ноги прямые -->
+      <line x1="200" y1="60" x2="220" y2="115" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Стопы на носках -->
+      <path d="M 210 115 L 230 115 L 222 125 Z" fill="#1a1a1a"/>
+      <line x1="0" y1="120" x2="240" y2="120" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: та же планка (статическое упражнение)
+    `<svg viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg">
+      <line x1="200" y1="60" x2="60" y2="60" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <circle cx="50" cy="58" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="62" y1="70" x2="62" y2="110" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="62" y1="110" x2="85" y2="110" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="200" y1="60" x2="220" y2="115" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <path d="M 210 115 L 230 115 L 222 125 Z" fill="#1a1a1a"/>
+      <line x1="0" y1="120" x2="240" y2="120" stroke="#888" stroke-width="2"/>
+      <!-- Метка времени -->
+      <text x="130" y="40" font-family="Arial" font-size="22" font-weight="bold" fill="#ff6b35" text-anchor="middle">⏱ HOLD</text>
+    </svg>`
+  ],
+
+  'lat_pulldown': [
+    // СТАРТ: руки прямо вверх держат рукоять
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Трос -->
+      <line x1="80" y1="0" x2="80" y2="20" stroke="#999" stroke-width="2"/>
+      <!-- Рукоять -->
+      <rect x="30" y="20" width="100" height="5" fill="#666" rx="2"/>
+      <rect x="22" y="14" width="14" height="18" fill="#1a1a1a" rx="2"/>
+      <rect x="124" y="14" width="14" height="18" fill="#1a1a1a" rx="2"/>
+      <!-- Руки прямые вверх -->
+      <line x1="45" y1="25" x2="62" y2="85" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="115" y1="25" x2="98" y2="85" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="80" cy="92" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="104" x2="80" y2="160" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Сиденье -->
+      <rect x="50" y="160" width="60" height="10" fill="#555" rx="2"/>
+      <!-- Ноги под валиком -->
+      <line x1="72" y1="160" x2="60" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="88" y1="160" x2="100" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="0" y1="208" x2="160" y2="208" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: рукоять у груди, локти отведены вниз-назад
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <line x1="80" y1="0" x2="80" y2="20" stroke="#999" stroke-width="2"/>
+      <line x1="80" y1="20" x2="80" y2="85" stroke="#999" stroke-width="2"/>
+      <!-- Рукоять у груди -->
+      <rect x="40" y="83" width="80" height="5" fill="#666" rx="2"/>
+      <rect x="32" y="77" width="14" height="18" fill="#1a1a1a" rx="2"/>
+      <rect x="114" y="77" width="14" height="18" fill="#1a1a1a" rx="2"/>
+      <!-- Руки согнуты -->
+      <line x1="50" y1="90" x2="40" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="40" y1="115" x2="68" y2="100" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="110" y1="90" x2="120" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="120" y1="115" x2="92" y2="100" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="80" cy="60" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="72" x2="80" y2="160" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <rect x="50" y="160" width="60" height="10" fill="#555" rx="2"/>
+      <line x1="72" y1="160" x2="60" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="88" y1="160" x2="100" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="0" y1="208" x2="160" y2="208" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'incline_press': [
+    // СТАРТ: гантели вверху на наклонной
+    `<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Наклонная скамья -->
+      <polygon points="40,170 160,170 160,180 40,180" fill="#555"/>
+      <polygon points="60,170 150,75 160,80 70,175" fill="#555"/>
+      <!-- Тело под углом -->
+      <ellipse cx="115" cy="120" rx="40" ry="11" fill="#3a3a3a" transform="rotate(-32 115 120)"/>
+      <circle cx="148" cy="95" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Ноги -->
+      <line x1="65" y1="155" x2="50" y2="185" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="80" y1="160" x2="65" y2="185" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <!-- Руки прямые вверх -->
+      <line x1="95" y1="100" x2="98" y2="35" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="118" y1="105" x2="121" y2="40" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гантели -->
+      <rect x="85" y="20" width="26" height="12" fill="#1a1a1a" rx="2"/>
+      <rect x="108" y="32" width="26" height="12" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="190" x2="180" y2="190" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: гантели у груди
+    `<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="40,170 160,170 160,180 40,180" fill="#555"/>
+      <polygon points="60,170 150,75 160,80 70,175" fill="#555"/>
+      <ellipse cx="115" cy="120" rx="40" ry="11" fill="#3a3a3a" transform="rotate(-32 115 120)"/>
+      <circle cx="148" cy="95" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="65" y1="155" x2="50" y2="185" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="80" y1="160" x2="65" y2="185" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <!-- Руки согнуты, локти в стороны -->
+      <line x1="95" y1="100" x2="70" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="70" y1="115" x2="85" y2="95" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="118" y1="105" x2="135" y2="80" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="135" y1="80" x2="125" y2="105" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <rect x="75" y="86" width="26" height="12" fill="#1a1a1a" rx="2"/>
+      <rect x="120" y="68" width="26" height="12" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="190" x2="180" y2="190" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'dumbbell_row': [
+    // СТАРТ: опора на колено, гантель внизу
+    `<svg viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+      <!-- Скамья -->
+      <rect x="100" y="100" width="90" height="10" fill="#555" rx="2"/>
+      <!-- Тело параллельно полу -->
+      <line x1="100" y1="80" x2="170" y2="80" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <circle cx="178" cy="78" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Колено на скамье -->
+      <line x1="155" y1="90" x2="155" y2="110" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Опорная нога -->
+      <line x1="120" y1="90" x2="115" y2="160" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Опорная рука на скамье -->
+      <line x1="140" y1="85" x2="140" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Рабочая рука прямая вниз -->
+      <line x1="115" y1="85" x2="100" y2="140" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гантель -->
+      <rect x="85" y="138" width="30" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="133" width="6" height="20" fill="#1a1a1a"/>
+      <rect x="113" y="133" width="6" height="20" fill="#1a1a1a"/>
+      <line x1="0" y1="168" x2="200" y2="168" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: гантель подтянута к поясу
+    `<svg viewBox="0 0 200 180" xmlns="http://www.w3.org/2000/svg">
+      <rect x="100" y="100" width="90" height="10" fill="#555" rx="2"/>
+      <line x1="100" y1="80" x2="170" y2="80" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <circle cx="178" cy="78" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="155" y1="90" x2="155" y2="110" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="120" y1="90" x2="115" y2="160" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="140" y1="85" x2="140" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Локоть вверх-назад -->
+      <line x1="115" y1="85" x2="105" y2="55" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="105" y1="55" x2="115" y2="92" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гантель у пояса -->
+      <rect x="100" y="90" width="30" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="95" y="85" width="6" height="20" fill="#1a1a1a"/>
+      <rect x="128" y="85" width="6" height="20" fill="#1a1a1a"/>
+      <line x1="0" y1="168" x2="200" y2="168" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'dips': [
+    // СТАРТ: на прямых руках на брусьях
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Брусья -->
+      <rect x="20" y="60" width="120" height="5" fill="#666" rx="2"/>
+      <rect x="20" y="60" width="5" height="140" fill="#555"/>
+      <rect x="135" y="60" width="5" height="140" fill="#555"/>
+      <!-- Руки прямые -->
+      <line x1="48" y1="65" x2="55" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="112" y1="65" x2="105" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <circle cx="80" cy="120" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="132" x2="80" y2="175" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <!-- Ноги согнуты назад -->
+      <line x1="73" y1="175" x2="60" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="87" y1="175" x2="100" y2="200" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+    </svg>`,
+    // ФИНИШ: согнуты в локтях
+    `<svg viewBox="0 0 160 220" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="60" width="120" height="5" fill="#666" rx="2"/>
+      <rect x="20" y="60" width="5" height="140" fill="#555"/>
+      <rect x="135" y="60" width="5" height="140" fill="#555"/>
+      <!-- Руки согнуты 90° -->
+      <line x1="48" y1="65" x2="40" y2="100" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="40" y1="100" x2="62" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="112" y1="65" x2="120" y2="100" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="120" y1="100" x2="98" y2="115" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Тело ниже -->
+      <circle cx="80" cy="135" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="80" y1="147" x2="80" y2="190" stroke="#3a3a3a" stroke-width="20" stroke-linecap="round"/>
+      <line x1="73" y1="190" x2="60" y2="215" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+      <line x1="87" y1="190" x2="100" y2="215" stroke="#2b4a7f" stroke-width="12" stroke-linecap="round"/>
+    </svg>`
+  ],
+
+  'hammer_curl': [
+    // СТАРТ: руки прямые, гантели у бёдер (нейтральный хват)
+    `<svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="70" cy="35" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="47" x2="70" y2="125" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <line x1="58" y1="55" x2="55" y2="140" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="82" y1="55" x2="85" y2="140" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гантели вертикально (молоток) -->
+      <rect x="49" y="135" width="12" height="20" fill="#1a1a1a" rx="2"/>
+      <rect x="42" y="132" width="26" height="5" fill="#1a1a1a"/>
+      <rect x="42" y="153" width="26" height="5" fill="#1a1a1a"/>
+      <rect x="79" y="135" width="12" height="20" fill="#1a1a1a" rx="2"/>
+      <rect x="72" y="132" width="26" height="5" fill="#1a1a1a"/>
+      <rect x="72" y="153" width="26" height="5" fill="#1a1a1a"/>
+      <line x1="62" y1="125" x2="58" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="78" y1="125" x2="82" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="0" y1="205" x2="140" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: руки согнуты, гантели у плеч
+    `<svg viewBox="0 0 140 220" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="70" cy="35" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="47" x2="70" y2="125" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <line x1="58" y1="55" x2="55" y2="90" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="82" y1="55" x2="85" y2="90" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="55" y1="90" x2="65" y2="65" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="85" y1="90" x2="75" y2="65" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Гантели у плеч -->
+      <rect x="56" y="55" width="12" height="20" fill="#1a1a1a" rx="2"/>
+      <rect x="49" y="52" width="26" height="5" fill="#1a1a1a"/>
+      <rect x="49" y="73" width="26" height="5" fill="#1a1a1a"/>
+      <rect x="72" y="55" width="12" height="20" fill="#1a1a1a" rx="2"/>
+      <rect x="65" y="52" width="26" height="5" fill="#1a1a1a"/>
+      <rect x="65" y="73" width="26" height="5" fill="#1a1a1a"/>
+      <line x1="62" y1="125" x2="58" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="78" y1="125" x2="82" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="0" y1="205" x2="140" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'leg_press': [
+    // СТАРТ: ноги прямые (вытянуты)
+    `<svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+      <!-- Сиденье под углом -->
+      <polygon points="10,100 80,100 80,140 10,160" fill="#555"/>
+      <!-- Тело -->
+      <ellipse cx="55" cy="95" rx="30" ry="11" fill="#3a3a3a"/>
+      <circle cx="35" cy="90" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Ноги ПРЯМЫЕ -->
+      <line x1="80" y1="100" x2="170" y2="85" stroke="#2b4a7f" stroke-width="16" stroke-linecap="round"/>
+      <!-- Платформа -->
+      <rect x="170" y="50" width="35" height="70" fill="#666" rx="3"/>
+      <!-- Стопы -->
+      <rect x="168" y="65" width="12" height="40" fill="#1a1a1a" rx="2"/>
+      <!-- Блины -->
+      <rect x="205" y="55" width="8" height="22" fill="#1a1a1a"/>
+      <rect x="205" y="95" width="8" height="22" fill="#1a1a1a"/>
+    </svg>`,
+    // ФИНИШ: ноги согнуты (платформа близко)
+    `<svg viewBox="0 0 220 180" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="10,100 80,100 80,140 10,160" fill="#555"/>
+      <ellipse cx="55" cy="95" rx="30" ry="11" fill="#3a3a3a"/>
+      <circle cx="35" cy="90" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Ноги СОГНУТЫ -->
+      <line x1="80" y1="100" x2="125" y2="80" stroke="#2b4a7f" stroke-width="16" stroke-linecap="round"/>
+      <line x1="125" y1="80" x2="130" y2="35" stroke="#2b4a7f" stroke-width="16" stroke-linecap="round"/>
+      <!-- Платформа ближе -->
+      <rect x="135" y="20" width="35" height="70" fill="#666" rx="3"/>
+      <rect x="133" y="35" width="12" height="40" fill="#1a1a1a" rx="2"/>
+      <rect x="170" y="25" width="8" height="22" fill="#1a1a1a"/>
+      <rect x="170" y="65" width="8" height="22" fill="#1a1a1a"/>
+    </svg>`
+  ],
+
+  'leg_curl': [
+    // СТАРТ: ноги прямые, валик у ахилла
+    `<svg viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg">
+      <!-- Скамья -->
+      <rect x="20" y="80" width="170" height="10" fill="#555" rx="2"/>
+      <!-- Тело лежит ничком -->
+      <ellipse cx="100" cy="75" rx="60" ry="9" fill="#3a3a3a"/>
+      <circle cx="42" cy="72" r="10" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Бёдра -->
+      <line x1="155" y1="70" x2="195" y2="70" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Голени ПРЯМЫЕ вытянутые -->
+      <line x1="195" y1="70" x2="225" y2="78" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Валик у ахилла -->
+      <ellipse cx="220" cy="82" rx="9" ry="6" fill="#666"/>
+      <line x1="0" y1="100" x2="240" y2="100" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: ноги согнуты, пятки подтянуты к ягодицам
+    `<svg viewBox="0 0 240 140" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="80" width="170" height="10" fill="#555" rx="2"/>
+      <ellipse cx="100" cy="75" rx="60" ry="9" fill="#3a3a3a"/>
+      <circle cx="42" cy="72" r="10" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="155" y1="70" x2="195" y2="70" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Голени ПОДНЯТЫ к ягодицам -->
+      <line x1="195" y1="70" x2="195" y2="30" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Валик поднят -->
+      <ellipse cx="195" cy="25" rx="9" ry="6" fill="#666"/>
+      <line x1="0" y1="100" x2="240" y2="100" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'bulgarian_split': [
+    // СТАРТ: стоя в исходной позиции с гантелями
+    `<svg viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+      <!-- Задняя скамья -->
+      <rect x="155" y="115" width="40" height="10" fill="#555" rx="2"/>
+      <rect x="160" y="125" width="5" height="30" fill="#3a3a3a"/>
+      <rect x="190" y="125" width="5" height="30" fill="#3a3a3a"/>
+      <!-- Стоит впереди -->
+      <circle cx="70" cy="50" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="62" x2="70" y2="135" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <!-- Руки с гантелями -->
+      <line x1="58" y1="70" x2="50" y2="135" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="82" y1="70" x2="90" y2="135" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <rect x="40" y="133" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="133" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <!-- Передняя нога прямая -->
+      <line x1="68" y1="135" x2="65" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Задняя нога на скамье -->
+      <line x1="80" y1="135" x2="160" y2="115" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="155" y="113" width="14" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="50" y="195" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="200" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: внизу выпада, переднее колено 90°
+    `<svg viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+      <rect x="155" y="115" width="40" height="10" fill="#555" rx="2"/>
+      <rect x="160" y="125" width="5" height="30" fill="#3a3a3a"/>
+      <rect x="190" y="125" width="5" height="30" fill="#3a3a3a"/>
+      <circle cx="70" cy="75" r="12" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <line x1="70" y1="87" x2="70" y2="155" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <line x1="58" y1="95" x2="50" y2="155" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="82" y1="95" x2="90" y2="155" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <rect x="40" y="153" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <rect x="80" y="153" width="22" height="10" fill="#1a1a1a" rx="2"/>
+      <!-- Передняя нога согнута 90° -->
+      <line x1="65" y1="155" x2="55" y2="195" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Задняя нога глубже опущена -->
+      <line x1="80" y1="155" x2="135" y2="140" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="135" y1="140" x2="160" y2="115" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="155" y="113" width="14" height="6" fill="#1a1a1a" rx="2"/>
+      <rect x="40" y="195" width="30" height="6" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="205" x2="200" y2="205" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ],
+
+  'crunch': [
+    // СТАРТ: лежит на спине, руки за головой, ноги согнуты
+    `<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
+      <!-- Туловище лежит -->
+      <ellipse cx="100" cy="85" rx="60" ry="11" fill="#3a3a3a"/>
+      <circle cx="45" cy="80" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Руки за головой -->
+      <line x1="40" y1="75" x2="20" y2="65" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="50" y1="75" x2="32" y2="65" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <!-- Бёдра вверх -->
+      <line x1="155" y1="80" x2="175" y2="50" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <!-- Голени вниз -->
+      <line x1="175" y1="50" x2="200" y2="100" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="190" y="100" width="22" height="8" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="110" x2="220" y2="110" stroke="#888" stroke-width="2"/>
+    </svg>`,
+    // ФИНИШ: корпус поднят
+    `<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg">
+      <!-- Туловище ПОДНЯТО (угол ~30°) -->
+      <line x1="155" y1="85" x2="80" y2="50" stroke="#3a3a3a" stroke-width="22" stroke-linecap="round"/>
+      <circle cx="72" cy="42" r="11" fill="#d4a574" stroke="#000" stroke-width="1.2"/>
+      <!-- Руки за головой -->
+      <line x1="68" y1="40" x2="55" y2="30" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="80" y1="44" x2="68" y2="30" stroke="#d4a574" stroke-width="9" stroke-linecap="round"/>
+      <line x1="155" y1="85" x2="175" y2="55" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <line x1="175" y1="55" x2="200" y2="100" stroke="#2b4a7f" stroke-width="14" stroke-linecap="round"/>
+      <rect x="190" y="100" width="22" height="8" fill="#1a1a1a" rx="2"/>
+      <line x1="0" y1="110" x2="220" y2="110" stroke="#888" stroke-width="2"/>
+    </svg>`
+  ]
+};
+
+// =============================================
+// === ДАННЫЕ ПРОГРАММЫ ТРЕНИРОВОК ===
+// =============================================
+
+const DAYS = [
+  {
+    id: 1, name: 'Верх A', subtitle: 'Грудь, спина, плечи',
+    desc: 'Разминка 5–8 мин · ~ 60 мин',
+    exercises: [
+      { id: 'e1', name: 'Жим штанги лёжа', sets: 4, reps: '6–8', svg: 'bench_press',
+        tech: 'Лопатки сведены и прижаты к скамье, лёгкий прогиб в пояснице, ноги на полу. Хват чуть шире плеч. Опускай штангу на уровень нижней части груди, касание лёгкое — без отбива. Локти под углом ~45° к корпусу.',
+        target: 'Грудь, передние дельты, трицепсы. Базовое упражнение. Прогрессируй +2.5 кг каждые 1–2 недели.' },
+      { id: 'e2', name: 'Тяга штанги в наклоне', sets: 4, reps: '6–8', svg: 'barbell_row',
+        tech: 'Корпус наклонён ~45°, спина прямая, поясница не круглится. Тяни штангу к нижней части живота, сводя лопатки. Локти движутся назад вдоль тела. Пауза в верхней точке 1 сек.',
+        target: 'Широчайшие, средняя часть спины, ромбовидные, бицепсы. Главное упражнение для толщины спины.' },
+      { id: 'e3', name: 'Жим гантелей сидя', sets: 3, reps: '8–10', svg: 'dumbbell_shoulder_press',
+        tech: 'Спина прижата к спинке, ноги уперты в пол. Гантели в исходном на уровне ушей, ладони от себя. Жми вверх по дуге, не выпрямляй локти до упора. Опускай медленно.',
+        target: 'Передние и средние дельты, верх трапеции, трицепсы. Делает плечи широкими и «квадратными».' },
+      { id: 'e4', name: 'Подтягивания (широкий хват)', sets: 3, reps: 'макс', svg: 'pullup',
+        tech: 'Хват шире плеч, ладони от себя. Подтягивайся до уровня подбородка над перекладиной, сводя лопатки. Не раскачивайся. Внизу полностью выпрямляй руки, но не повисай мёртвым весом. Если не делаешь чисто — используй резинку или гравитрон. Если делаешь 12+ — добавь отягощение.',
+        target: 'Широчайшие, бицепс, задняя дельта. Главное упражнение для V-образной спины.' },
+      { id: 'e5', name: 'Французский жим', sets: 3, reps: '10', svg: 'triceps_extension',
+        tech: 'Лёжа на скамье, локти подняты вертикально вверх и зафиксированы — двигаются только предплечья. Опускай гриф ко лбу или чуть за голову. Локти не разводи в стороны.',
+        target: 'Трицепс (особенно длинная головка). Делает руку «толще».' },
+      { id: 'e6', name: 'Подъём штанги на бицепс', sets: 3, reps: '10', svg: 'biceps_curl',
+        tech: 'Стоя, локти прижаты к корпусу. Поднимай штангу только за счёт сгибания в локте — без раскачивания корпусом. Опускай медленно. Не выпрямляй полностью внизу.',
+        target: 'Бицепс, плечелучевая мышца. Подбери вес так, чтобы последние 1–2 повтора давались тяжело.' }
+    ]
+  },
+  {
+    id: 2, name: 'Низ A', subtitle: 'Ноги, ягодицы, пресс',
+    desc: 'Разминка 8–10 мин · ~ 65 мин',
+    exercises: [
+      { id: 'e1', name: 'Приседания со штангой', sets: 4, reps: '6–8', svg: 'squat',
+        tech: 'Штанга на верху трапеций (НЕ на шее). Ноги на ширине плеч, носки чуть в стороны. Опускайся как бы садясь назад, колени по направлению носков. Глубина — бёдра минимум параллельно полу. Спина прямая, взгляд вперёд.',
+        target: 'Квадрицепс, ягодицы, поясница, кор. Главное упражнение для массивных ног.' },
+      { id: 'e2', name: 'Румынская тяга', sets: 4, reps: '8', svg: 'romanian_deadlift',
+        tech: 'Стоя, штанга в руках хватом сверху. Колени слегка согнуты и зафиксированы. Опускай штангу вдоль ног, отводя таз НАЗАД (не приседай!). Чувствуй растяжение задней поверхности бедра.',
+        target: 'Бицепс бедра, ягодицы, разгибатели спины. Главное упражнение для задней цепи.' },
+      { id: 'e3', name: 'Выпады с гантелями', sets: 3, reps: '10 на ногу', svg: 'lunge',
+        tech: 'Шагни вперёд большим шагом. Опускайся вниз, пока заднее колено почти не коснётся пола, переднее под углом 90°. Переднее колено НЕ выходит за носок. Толкнись передней пяткой.',
+        target: 'Квадрицепс, ягодицы, баланс, координация.' },
+      { id: 'e4', name: 'Подъёмы на носки', sets: 4, reps: '12–15', svg: 'calf_raise',
+        tech: 'С гантелями в руках или в тренажёре. Поднимайся на носки максимально высоко, на пиковом сокращении пауза 1 сек. Опускайся медленно.',
+        target: 'Икроножные мышцы. Делай медленно и с полной амплитудой.' },
+      { id: 'e5', name: 'Планка', sets: 3, reps: '45–60 сек', svg: 'plank',
+        tech: 'Опора на предплечья и носки. Тело — прямая линия от пяток до головы. Таз не проваливается и не задирается. Втяни живот, напряги ягодицы. Дыши ровно.',
+        target: 'Мышцы кора. Стабилизатор всего тела.', isTime: true }
+    ]
+  },
+  {
+    id: 3, name: 'Верх Б', subtitle: 'Плечи и спина в приоритете',
+    desc: 'Разминка 5–8 мин · ~ 60 мин',
+    exercises: [
+      { id: 'e1', name: 'Армейский жим (стоя)', sets: 4, reps: '6–8', svg: 'overhead_press',
+        tech: 'Стоя, ноги на ширине плеч, кор напряжён. Штанга на уровне ключиц, хват чуть шире плеч. Жми строго вертикально вверх, голову чуть подай вперёд, когда штанга проходит лицо. Не прогибайся в пояснице.',
+        target: 'Дельты (все три пучка), трицепс, верх грудных, кор. Лучшее упражнение для широких плеч.' },
+      { id: 'e2', name: 'Тяга верхнего блока', sets: 4, reps: '8', svg: 'lat_pulldown',
+        tech: 'Сидя, бёдра под валиками. Хват чуть шире плеч, ладони от себя. Тяни рукоять к верхней части груди, сводя лопатки и отводя локти назад-вниз. Корпус слегка отклони назад, не раскачивайся.',
+        target: 'Широчайшие, средняя часть спины, задняя дельта, бицепс.' },
+      { id: 'e3', name: 'Жим гантелей на наклонной', sets: 3, reps: '8–10', svg: 'incline_press',
+        tech: 'Угол скамьи 30–45° (не больше — иначе работают плечи). Гантели в исходном на уровне верха груди. Жми по дуге, в верхней точке гантели сходятся, но не стукаются.',
+        target: 'Верхняя часть грудных, передние дельты, трицепс. Формирует «полку» у ключиц.' },
+      { id: 'e4', name: 'Тяга гантели в наклоне', sets: 3, reps: '10 на руку', svg: 'dumbbell_row',
+        tech: 'Одно колено и одноимённая рука на скамье. Свободная нога на полу. Спина параллельно полу, прямая. Тяни гантель к поясу, локоть движется назад вдоль корпуса. Не вращай корпус.',
+        target: 'Широчайшие, средняя часть спины. Изолирует одну сторону, выравнивает асимметрии.' },
+      { id: 'e5', name: 'Отжимания на брусьях', sets: 3, reps: 'макс', svg: 'dips',
+        tech: 'Хват чуть шире плеч на параллельных брусьях. Корпус чуть наклони вперёд для акцента на грудь, или держи вертикально для акцента на трицепс. Опускайся до угла 90° в локтях.',
+        target: 'Низ грудных, трицепс, передняя дельта. Если делаешь 12+ — добавь отягощение.' },
+      { id: 'e6', name: '«Молотки» с гантелями', sets: 3, reps: '10', svg: 'hammer_curl',
+        tech: 'Стоя, гантели в опущенных руках, нейтральный хват (ладони к корпусу). Поднимай гантели сгибанием в локте, не меняя положения кистей. Локти прижаты.',
+        target: 'Плечелучевая, брахиалис, бицепс. Делает руку толще со стороны.' }
+    ]
+  },
+  {
+    id: 4, name: 'Низ Б', subtitle: 'Становая, ягодицы, пресс',
+    desc: 'Разминка 10 мин (тщательно!) · ~ 65 мин',
+    exercises: [
+      { id: 'e1', name: 'Становая тяга', sets: 4, reps: '5', svg: 'deadlift',
+        tech: 'Штанга над серединой стопы, голени почти касаются грифа. Хват чуть шире коленей. Спина АБСОЛЮТНО прямая, грудь раскрыта, плечи над грифом. Толкайся пятками от пола, гриф едет вдоль ног. В верхней точке встань прямо, не отклоняйся назад. ВНИМАНИЕ: если поясница скругляется — снижай вес.',
+        target: 'Вся задняя цепь: спина, ягодицы, бицепс бедра, трапеции, предплечья. Самое мощное упражнение.' },
+      { id: 'e2', name: 'Жим ногами', sets: 4, reps: '10', svg: 'leg_press',
+        tech: 'Спина и таз плотно прижаты к спинке. Ноги на платформе на ширине плеч. Опускай платформу до угла 90° в коленях. Колени НЕ заваливаются внутрь. Не выпрямляй колени до конца — оставь лёгкий сгиб.',
+        target: 'Квадрицепс, ягодицы. Безопасная альтернатива приседу, можно работать с большими весами.' },
+      { id: 'e3', name: 'Сгибания ног лёжа', sets: 3, reps: '12', svg: 'leg_curl',
+        tech: 'Лёжа на тренажёре, валик чуть выше пяток. Сгибай ноги, подтягивая пятки к ягодицам. Пиковое сокращение, пауза. Опускай медленно, не бросай вес.',
+        target: 'Бицепс бедра. Изолирующее упражнение для задней поверхности.' },
+      { id: 'e4', name: 'Болгарские приседания', sets: 3, reps: '10 на ногу', svg: 'bulgarian_split',
+        tech: 'Стоя перед скамьёй спиной, заведи одну ногу на скамью (подъёмом стопы). Шагни вперёд второй на расстояние большого шага. Опускайся вниз, переднее колено сгибается до 90°. Корпус слегка наклонён. Толкайся передней пяткой.',
+        target: 'Квадрицепс и ягодицы рабочей ноги. Сильно нагружает баланс.' },
+      { id: 'e5', name: 'Скручивания на пресс', sets: 3, reps: '15–20', svg: 'crunch',
+        tech: 'Лёжа на спине, ноги согнуты, стопы на полу. Руки за голову или скрещены на груди. Подними верх корпуса, сокращая пресс — поясница остаётся на полу. Не тяни шею руками.',
+        target: 'Прямая мышца живота. Для рельефа важнее питание и низкий процент жира.' }
+    ]
+  }
+];
+
+// =============================================
+// === ХРАНИЛИЩЕ ===
+// =============================================
+
+function sGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e) { return d; } }
+function sSet(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
+function sRemove(k) { try { localStorage.removeItem(k); } catch(e) {} }
+
+// Ключи привязаны к неделе: w{N}_{day}_{ex}_{slot}
+// State хранит current week
+let CURRENT_WEEK = parseInt(sGet('currentWeek', '1'));
+
+function key(day, ex, slot) {
+  return `w${CURRENT_WEEK}_d${day}e${ex}_${slot}`;
+}
+
+// =============================================
+// === ГЕНЕРАЦИЯ HTML ДЛЯ ДНЕЙ ===
+// =============================================
+
+function renderDays() {
+  const container = document.getElementById('daysContainer');
+  container.innerHTML = '';
+
+  DAYS.forEach((day, dIdx) => {
+    const div = document.createElement('div');
+    div.className = 'day-content' + (dIdx === 0 ? ' active' : '');
+    div.dataset.day = day.id;
+
+    let html = `
+      <div class="day-header">
+        <h2>${day.name} · ${day.subtitle}</h2>
+        <p>${day.desc}</p>
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+        <div class="progress-text">
+          <span class="done-count">0 выполнено</span>
+          <span class="total-count">${day.exercises.length} упражнений</span>
+        </div>
+        <button class="complete-day-btn" onclick="toggleDayComplete(${day.id})">
+          <span class="cd-text">Отметить день завершённым</span>
+        </button>
+      </div>
+    `;
+
+    day.exercises.forEach((ex, exIdx) => {
+      const svg = EXERCISES_SVG[ex.svg] || ['<svg viewBox="0 0 100 100"><text x="50" y="50">?</text></svg>', '<svg viewBox="0 0 100 100"><text x="50" y="50">?</text></svg>'];
+      const inputType = ex.isTime ? 'сек' : 'кг × повт';
+
+      html += `
+        <div class="exercise" data-day="${day.id}" data-ex="${ex.id}">
+          <div class="exercise-header">
+            <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 12l5 5 9-11"/></svg></div>
+            <div class="exercise-title">${ex.name}<span class="sets">${ex.sets} × ${ex.reps}</span></div>
+            <div class="toggle-arrow">⌃</div>
+          </div>
+          <div class="exercise-body">
+            <div class="exercise-illustration">
+              <div class="phases">
+                <div class="phase">
+                  ${svg[0]}
+                  <div class="phase-label">СТАРТ</div>
+                </div>
+                <div class="phase-arrow">→</div>
+                <div class="phase">
+                  ${svg[1]}
+                  <div class="phase-label">ФИНИШ</div>
+                </div>
+              </div>
+            </div>
+            <div class="exercise-details">
+              <div class="technique-title">Техника</div>
+              <div class="technique-text">${ex.tech}</div>
+              <div class="technique-title">Цель</div>
+              <div class="technique-text">${ex.target}</div>
+              <div class="weight-tracker">
+                <div class="weight-tracker-title">
+                  <span>Рабочие веса (${inputType})</span>
+                  <span class="last-week" data-day="${day.id}" data-ex="${ex.id}"></span>
+                </div>
+                <div class="weight-inputs">
+                  ${generateInputs(day.id, ex.id, ex.sets)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+
+    html += `
+      <div class="notes-section">
+        <h3>Заметки за тренировку</h3>
+        <textarea data-key="notes_w${CURRENT_WEEK}_d${day.id}" placeholder="Самочувствие, ощущения, что получилось/не получилось..."></textarea>
+      </div>
+    `;
+
+    div.innerHTML = html;
+    container.appendChild(div);
+  });
+}
+
+function generateInputs(day, ex, sets) {
+  let html = '';
+  for (let i = 1; i <= 4; i++) {
+    if (i <= sets) {
+      html += `<div class="weight-input-group"><label>${i}</label><input type="text" inputmode="decimal" class="weight-input" data-input-key="${key(day, ex, 's'+i)}"></div>`;
+    } else {
+      html += `<div class="weight-input-group"><label>—</label><input type="text" class="weight-input" disabled></div>`;
+    }
+  }
+  return html;
+}
+
+// =============================================
+// === ИНИЦИАЛИЗАЦИЯ ===
+// =============================================
+
+function init() {
+  renderDays();
+  bindEvents();
+  loadStateForCurrentWeek();
+  updateWeekLabel();
+  updateProgressPage();
+}
+
+function bindEvents() {
+  // Main tabs (Тренировки / Прогресс / Питание)
+  document.querySelectorAll('.main-tab').forEach(t => {
+    t.addEventListener('click', () => {
+      const sec = t.dataset.section;
+      document.querySelectorAll('.main-tab').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.main-section').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      document.querySelector(`.main-section[data-section="${sec}"]`).classList.add('active');
+      if (sec === 'progress') updateProgressPage();
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    });
+  });
+
+  // Day tabs
+  document.querySelectorAll('.day-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const day = tab.dataset.day;
+      document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.day-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelector(`.day-content[data-day="${day}"]`).classList.add('active');
+      sSet('activeDay', day);
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    });
+  });
+
+  // Restore active day
+  const savedDay = sGet('activeDay', '1');
+  if (savedDay !== '1') {
+    const btn = document.querySelector(`.day-tab[data-day="${savedDay}"]`);
+    if (btn) btn.click();
+  }
+
+  // Exercise expand/collapse
+  document.querySelectorAll('.exercise-header').forEach(h => {
+    h.addEventListener('click', (e) => {
+      if (e.target.closest('.checkbox')) return;
+      h.parentElement.classList.toggle('expanded');
+    });
+  });
+
+  // Checkboxes
+  document.querySelectorAll('.checkbox').forEach(cb => {
+    cb.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const ex = cb.closest('.exercise');
+      const day = ex.dataset.day;
+      const exId = ex.dataset.ex;
+      const k = `w${CURRENT_WEEK}_d${day}e${exId}_done`;
+      ex.classList.toggle('done');
+      sSet(k, ex.classList.contains('done') ? '1' : '0');
+      updateDayProgress(day);
+    });
+  });
+
+  // Weight inputs
+  document.querySelectorAll('.weight-input[data-input-key]').forEach(inp => {
+    inp.addEventListener('input', () => {
+      sSet(inp.dataset.inputKey, inp.value);
+      updateInputDelta(inp);
+    });
+  });
+
+  // Notes
+  document.querySelectorAll('textarea[data-key]').forEach(ta => {
+    ta.addEventListener('input', () => sSet(ta.dataset.key, ta.value));
+  });
+}
+
+function loadStateForCurrentWeek() {
+  // Restore checkboxes
+  document.querySelectorAll('.exercise').forEach(ex => {
+    const day = ex.dataset.day;
+    const exId = ex.dataset.ex;
+    const k = `w${CURRENT_WEEK}_d${day}e${exId}_done`;
+    if (sGet(k, '0') === '1') ex.classList.add('done');
+    else ex.classList.remove('done');
+  });
+
+  // Restore inputs and update keys
+  document.querySelectorAll('.weight-input[data-input-key]').forEach(inp => {
+    // Update key to current week
+    const oldKey = inp.dataset.inputKey;
+    const parts = oldKey.match(/w\d+_(.+)/);
+    if (parts) {
+      const newKey = `w${CURRENT_WEEK}_${parts[1]}`;
+      inp.dataset.inputKey = newKey;
+      inp.value = sGet(newKey, '');
+      updateInputDelta(inp);
+    }
+  });
+
+  // Restore notes (regenerate keys)
+  document.querySelectorAll('textarea[data-key]').forEach(ta => {
+    const parts = ta.dataset.key.match(/notes_w\d+_(d\d+)/);
+    if (parts) {
+      const newKey = `notes_w${CURRENT_WEEK}_${parts[1]}`;
+      ta.dataset.key = newKey;
+      ta.value = sGet(newKey, '');
+    }
+  });
+
+  // Update last-week badges
+  document.querySelectorAll('.last-week').forEach(span => {
+    const day = span.dataset.day;
+    const ex = span.dataset.ex;
+    if (CURRENT_WEEK > 1) {
+      const prevBest = getBestWeightForExercise(CURRENT_WEEK - 1, day, ex);
+      if (prevBest > 0) {
+        span.textContent = `Прошлая нед: ${prevBest}`;
+      } else {
+        span.textContent = '';
+      }
+    } else {
+      span.textContent = '';
+    }
+  });
+
+  // Update day progress for all days
+  DAYS.forEach(d => updateDayProgress(d.id));
+}
+
+function getBestWeightForExercise(week, day, ex) {
+  let best = 0;
+  for (let s = 1; s <= 4; s++) {
+    const v = parseFloat(sGet(`w${week}_d${day}e${ex}_s${s}`, ''));
+    if (!isNaN(v) && v > best) best = v;
+  }
+  return best;
+}
+
+function updateInputDelta(inp) {
+  // Compare to same slot in previous week
+  const m = inp.dataset.inputKey.match(/w(\d+)_(d\d+e\w+)_s(\d+)/);
+  if (!m) return;
+  const currentWeek = parseInt(m[1]);
+  const baseKey = m[2];
+  const slot = m[3];
+
+  if (currentWeek <= 1) {
+    inp.classList.remove('progress', 'regress');
+    return;
+  }
+
+  const currentVal = parseFloat(inp.value);
+  const prevVal = parseFloat(sGet(`w${currentWeek-1}_${baseKey}_s${slot}`, ''));
+
+  inp.classList.remove('progress', 'regress');
+  if (isNaN(currentVal) || isNaN(prevVal)) return;
+  if (currentVal > prevVal) inp.classList.add('progress');
+  else if (currentVal < prevVal) inp.classList.add('regress');
+}
+
+function updateDayProgress(dayId) {
+  const dayEl = document.querySelector(`.day-content[data-day="${dayId}"]`);
+  if (!dayEl) return;
+  const total = dayEl.querySelectorAll('.exercise').length;
+  const done = dayEl.querySelectorAll('.exercise.done').length;
+  const pct = total > 0 ? (done / total) * 100 : 0;
+  dayEl.querySelector('.progress-fill').style.width = pct + '%';
+  dayEl.querySelector('.done-count').textContent = done + ' выполнено';
+
+  // Day tab completed marker
+  const allDone = (done === total) && total > 0;
+  const dayTab = document.querySelector(`.day-tab[data-day="${dayId}"]`);
+  const dayCompleteKey = `w${CURRENT_WEEK}_d${dayId}_complete`;
+  if (sGet(dayCompleteKey, '0') === '1') {
+    dayTab?.classList.add('completed');
+    const btn = dayEl.querySelector('.complete-day-btn');
+    if (btn) {
+      btn.classList.add('done');
+      btn.querySelector('.cd-text').textContent = '✓ День завершён';
+    }
+  } else {
+    dayTab?.classList.remove('completed');
+    const btn = dayEl.querySelector('.complete-day-btn');
+    if (btn) {
+      btn.classList.remove('done');
+      btn.querySelector('.cd-text').textContent = 'Отметить день завершённым';
+    }
+  }
+}
+
+function toggleDayComplete(dayId) {
+  const k = `w${CURRENT_WEEK}_d${dayId}_complete`;
+  const cur = sGet(k, '0') === '1';
+  sSet(k, cur ? '0' : '1');
+  updateDayProgress(dayId);
+  updateProgressPage();
+}
+window.toggleDayComplete = toggleDayComplete;
+
+// =============================================
+// === WEEK NAVIGATION ===
+// =============================================
+
+function changeWeek(delta) {
+  const newWeek = CURRENT_WEEK + delta;
+  if (newWeek < 1) return;
+  CURRENT_WEEK = newWeek;
+  sSet('currentWeek', String(CURRENT_WEEK));
+  loadStateForCurrentWeek();
+  updateWeekLabel();
+}
+window.changeWeek = changeWeek;
+
+function updateWeekLabel() {
+  document.getElementById('currentWeekLabel').textContent = `Неделя ${CURRENT_WEEK}`;
+  document.getElementById('weekNumDisplay').textContent = `Нед. ${CURRENT_WEEK}`;
+}
+
+// =============================================
+// === RESET MODAL ===
+// =============================================
+
+function showResetModal() {
+  document.getElementById('resetModal').classList.add('show');
+}
+function closeResetModal() {
+  document.getElementById('resetModal').classList.remove('show');
+}
+window.showResetModal = showResetModal;
+window.closeResetModal = closeResetModal;
+
+function resetCurrentDay() {
+  if (!confirm('Сбросить отметки и веса за текущий день этой недели?')) return;
+  const active = document.querySelector('.day-content.active');
+  if (!active) return;
+  const dayId = active.dataset.day;
+  active.querySelectorAll('.exercise').forEach(ex => {
+    ex.classList.remove('done');
+    sRemove(`w${CURRENT_WEEK}_d${dayId}e${ex.dataset.ex}_done`);
+  });
+  active.querySelectorAll('.weight-input[data-input-key]').forEach(inp => {
+    inp.value = '';
+    sRemove(inp.dataset.inputKey);
+    inp.classList.remove('progress', 'regress');
+  });
+  const ta = active.querySelector('textarea');
+  if (ta) { ta.value = ''; sRemove(ta.dataset.key); }
+  sRemove(`w${CURRENT_WEEK}_d${dayId}_complete`);
+  updateDayProgress(dayId);
+  closeResetModal();
+}
+window.resetCurrentDay = resetCurrentDay;
+
+function resetCurrentWeek() {
+  if (!confirm(`Удалить ВСЕ данные за неделю ${CURRENT_WEEK}? Прошлые недели сохранятся.`)) return;
+  // Remove all keys starting with w{CURRENT_WEEK}_ and notes_w{CURRENT_WEEK}_
+  const toRemove = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k.startsWith(`w${CURRENT_WEEK}_`) || k.startsWith(`notes_w${CURRENT_WEEK}_`)) {
+      toRemove.push(k);
+    }
+  }
+  toRemove.forEach(k => sRemove(k));
+  loadStateForCurrentWeek();
+  updateProgressPage();
+  closeResetModal();
+}
+window.resetCurrentWeek = resetCurrentWeek;
+
+function resetAll() {
+  if (!confirm('УДАЛИТЬ ВСЕ ДАННЫЕ всех недель? Это не восстановить!')) return;
+  if (!confirm('Точно? Все веса, отметки и история будут стёрты.')) return;
+  localStorage.clear();
+  CURRENT_WEEK = 1;
+  sSet('currentWeek', '1');
+  loadStateForCurrentWeek();
+  updateWeekLabel();
+  updateProgressPage();
+  closeResetModal();
+}
+window.resetAll = resetAll;
+
+// =============================================
+// === PROGRESS PAGE ===
+// =============================================
+
+function updateProgressPage() {
+  // Count total workouts (completed days across all weeks)
+  let totalWorkouts = 0;
+  let totalVolumeKg = 0;
+  let maxWeekVisited = 1;
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k) continue;
+    // Day completes
+    const compMatch = k.match(/^w(\d+)_d\d+_complete$/);
+    if (compMatch && localStorage.getItem(k) === '1') {
+      totalWorkouts++;
+      const w = parseInt(compMatch[1]);
+      if (w > maxWeekVisited) maxWeekVisited = w;
+    }
+    // Volume (kg * reps assumed avg 8)
+    const wMatch = k.match(/^w(\d+)_d(\d+)e(\w+)_s(\d+)$/);
+    if (wMatch) {
+      const val = parseFloat(localStorage.getItem(k));
+      if (!isNaN(val) && val > 0) {
+        totalVolumeKg += val * 8; // grube prib
+      }
+    }
+  }
+
+  document.getElementById('totalWorkouts').textContent = totalWorkouts;
+  document.getElementById('totalVolume').textContent = (totalVolumeKg / 1000).toFixed(1);
+
+  // Current streak: count consecutive weeks (backwards from current) that have >= 1 completed day
+  let streak = 0;
+  for (let w = CURRENT_WEEK; w >= 1; w--) {
+    let weekHasCompleted = false;
+    for (let d = 1; d <= 4; d++) {
+      if (sGet(`w${w}_d${d}_complete`, '0') === '1') {
+        weekHasCompleted = true;
+        break;
+      }
+    }
+    if (weekHasCompleted) streak++;
+    else if (w !== CURRENT_WEEK) break; // if current week empty - don't break, but earlier empty breaks
+  }
+  document.getElementById('currentStreak').textContent = streak;
+
+  // Exercise progress list
+  renderExerciseProgress();
+
+  // Week history
+  renderWeekHistory(maxWeekVisited);
+}
+
+function renderExerciseProgress() {
+  const list = document.getElementById('exerciseProgressList');
+  if (CURRENT_WEEK <= 1) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">📈</div>На второй неделе здесь появится сравнение твоих весов с прошлой неделей по каждому упражнению.</div>`;
+    return;
+  }
+
+  let html = '';
+  let hasAny = false;
+
+  DAYS.forEach(day => {
+    day.exercises.forEach(ex => {
+      const curBest = getBestWeightForExercise(CURRENT_WEEK, day.id, ex.id);
+      const prevBest = getBestWeightForExercise(CURRENT_WEEK - 1, day.id, ex.id);
+
+      if (curBest === 0 && prevBest === 0) return;
+      hasAny = true;
+
+      let deltaHtml = '';
+      if (prevBest === 0 && curBest > 0) {
+        deltaHtml = `<span class="delta new">НОВОЕ</span>`;
+      } else if (curBest > prevBest) {
+        const d = (curBest - prevBest).toFixed(1).replace(/\.0$/, '');
+        deltaHtml = `<span class="delta up">▲ +${d} ${ex.isTime ? 'сек' : 'кг'}</span>`;
+      } else if (curBest < prevBest) {
+        const d = (prevBest - curBest).toFixed(1).replace(/\.0$/, '');
+        deltaHtml = `<span class="delta down">▼ −${d} ${ex.isTime ? 'сек' : 'кг'}</span>`;
+      } else {
+        deltaHtml = `<span class="delta same">= то же</span>`;
+      }
+
+      html += `
+        <div class="exercise-progress-item">
+          <div class="epi-name">${ex.name}</div>
+          <div class="epi-row">
+            <span>Прошлая: <span class="val">${prevBest || '—'}</span> · Текущая: <span class="val">${curBest || '—'}</span></span>
+            ${deltaHtml}
+          </div>
+        </div>
+      `;
+    });
+  });
+
+  if (!hasAny) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">💪</div>Внеси хотя бы один рабочий вес в любое упражнение, и здесь появится сравнение.</div>`;
+  } else {
+    list.innerHTML = html;
+  }
+}
+
+function renderWeekHistory(maxWeek) {
+  const list = document.getElementById('weekHistory');
+  if (maxWeek <= 0) {
+    list.innerHTML = `<div class="empty-state" style="padding:20px;">Здесь будет показано, сколько тренировок ты завершил в каждой неделе.</div>`;
+    return;
+  }
+
+  let html = '';
+  for (let w = 1; w <= Math.max(maxWeek, CURRENT_WEEK); w++) {
+    let done = 0;
+    for (let d = 1; d <= 4; d++) {
+      if (sGet(`w${w}_d${d}_complete`, '0') === '1') done++;
+    }
+    const isCurrent = (w === CURRENT_WEEK);
+    const dots = [1,2,3,4].map(d => {
+      const ok = sGet(`w${w}_d${d}_complete`, '0') === '1';
+      return `<span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:${ok ? '#4ade80' : '#262626'};margin-right:4px;"></span>`;
+    }).join('');
+    html += `
+      <div class="exercise-progress-item" style="${isCurrent ? 'background:rgba(255,107,53,0.05);padding:10px;border-radius:8px;border:1px solid rgba(255,107,53,0.3);' : ''}">
+        <div class="epi-name">Неделя ${w} ${isCurrent ? '(сейчас)' : ''}</div>
+        <div class="epi-row">
+          <span>${dots}</span>
+          <span class="val">${done} / 4</span>
+        </div>
+      </div>
+    `;
+  }
+  list.innerHTML = html;
+}
+
+// =============================================
+// === START ===
+// =============================================
+init();
+
+</script>
+</body>
+</html>
