@@ -21,6 +21,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus
 .week-nav button { width: 42px; height: 36px; font-size: 23px; }
 .week-nav button:disabled { opacity: .3; cursor: default; }
 .week-nav .week-num { min-width: 34px; }
+.plan-row { display: flex; align-items: center; gap: 8px; padding-top: 6px; color: var(--muted); font-size: 13px; }
+.plan-row select, .exercise-variant {
+  min-height: 36px; max-width: 100%; padding: 5px 8px; border: 1px solid var(--border);
+  border-radius: 8px; background: #1d1d1d; color: #eee; font: inherit;
+}
+.variant-label { display: grid; gap: 4px; margin-bottom: 10px; color: var(--muted); font-size: 12px; }
+.exercise-variant { width: 100%; min-height: 44px; }
+.plan-stage { margin-top: 6px !important; color: var(--muted) !important; }
+.metric-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.metric-fields label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+.metric-trend { margin: 8px 0 0; }
+.rir-input { background: #23201e; }
 .main-tab, .progress-text, .card-context { color: var(--muted); }
 .main-tab { min-height: 48px; }
 .main-tab.active, .week-display strong, .exercise-title .sets { color: var(--accent); }

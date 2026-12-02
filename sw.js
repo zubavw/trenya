@@ -1,14 +1,15 @@
 'use strict';
 
-const cacheName = 'zubavw-trenya-2.0.0';
+const cacheName = 'zubavw-trenya-3.0.0';
 const cachePrefix = 'zubavw-trenya-';
 const home = new URL('./', self.registration.scope);
-const assets = ['index.html', 'app.css', 'journal.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const assets = ['index.html', 'app.css?v=3', 'mass-plan.js?v=3', 'journal.js?v=3',
+  'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const assetURLs = new Set(assets.map(path => new URL(path, home).href));
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName)
-    .then(cache => cache.addAll([home.href, ...assetURLs]))
+    .then(cache => cache.addAll([home.href, ...assetURLs].map(url => new Request(url, { cache: 'reload' }))))
     .then(() => self.skipWaiting()));
 });
 

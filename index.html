@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Тренировки">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="application-version" content="2.0.0">
+<meta name="application-version" content="3.0.0">
 <title>Тренировки · ZUBAVW</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -681,7 +681,7 @@
   }
   .pin-error-msg.show { opacity: 1; }
 </style>
-<link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./app.css?v=3">
 </head>
 <body>
 
@@ -729,11 +729,19 @@
       <button id="weekNext" type="button" aria-label="Следующая неделя">›</button>
     </div>
   </div>
+  <div class="plan-row">
+    <label for="activePlan">План</label>
+    <select id="activePlan">
+      <option value="mass">Масса 3+1</option>
+      <option value="legacy">Верх / Низ (старый план)</option>
+    </select>
+  </div>
   <div id="restPanel" class="rest-panel" hidden>
     <span id="restClock" role="timer">Выбери время отдыха</span>
     <button class="btn-cancel" type="button" data-rest="60">60 с</button>
     <button class="btn-cancel" type="button" data-rest="90">90 с</button>
     <button class="btn-cancel" type="button" data-rest="120">120 с</button>
+    <button class="btn-cancel" type="button" data-rest="180">180 с</button>
     <button class="btn-cancel" type="button" id="restStop" aria-label="Остановить таймер">×</button>
   </div>
 </header>
@@ -747,12 +755,7 @@
 <!-- ========== WORKOUTS SECTION ========== -->
 <div class="main-section active" data-section="workouts">
 
-<div class="day-tabs" id="dayTabs">
-  <button class="day-tab active" data-day="1"><span class="tab-label">Пн</span>Верх A</button>
-  <button class="day-tab" data-day="2"><span class="tab-label">Вт</span>Низ A</button>
-  <button class="day-tab" data-day="3"><span class="tab-label">Чт</span>Верх Б</button>
-  <button class="day-tab" data-day="4"><span class="tab-label">Пт</span>Низ Б</button>
-</div>
+<div class="day-tabs" id="dayTabs" aria-label="День тренировки"></div>
 
 <!-- Контент дней генерируется JavaScript -->
 <div id="daysContainer"></div>
@@ -770,6 +773,18 @@
     <h3>Итоги выбранной недели</h3>
     <div id="weekSummary"></div>
   </div>
+  <div class="stat-card" id="bodyMetrics" hidden>
+    <h3>Вес и талия</h3>
+    <div class="metric-fields">
+      <label>Средний утренний вес, кг
+        <input class="weight-input" type="text" inputmode="decimal" maxlength="7" data-metric="bodyWeight">
+      </label>
+      <label>Талия, см
+        <input class="weight-input" type="text" inputmode="decimal" maxlength="7" data-metric="waist">
+      </label>
+    </div>
+    <p class="card-context metric-trend" id="metricTrend"></p>
+  </div>
   <div class="stat-card">
     <h3>Динамика упражнений</h3>
     <p class="card-context">Лучший подход выбранной недели в сравнении с предыдущей записью.</p>
@@ -785,11 +800,11 @@
 <div class="main-section" data-section="nutrition">
 
 <div class="nutri-card">
-  <h3>Ориентиры из программы</h3>
-  <div class="nutri-row"><span>Калории</span><span>2700–2800 ккал</span></div>
-  <div class="nutri-row"><span>Белок</span><span>145–175 г</span></div>
-  <div class="nutri-row"><span>Жиры</span><span>65–80 г</span></div>
-  <div class="nutri-row"><span>Углеводы</span><span>300–350 г</span></div>
+  <h3>Питание для набора массы</h3>
+  <div class="nutri-row"><span>Стартовый профицит</span><span>Около 5% к калориям поддержания</span></div>
+  <div class="nutri-row"><span>Белок</span><span>1,6–2,0 г на кг веса в день</span></div>
+  <div class="nutri-row"><span>Ориентир прибавки</span><span>Около 0,25% веса в неделю</span></div>
+  <p class="card-context">Сравнивай средний утренний вес и талию в разделе «Прогресс».</p>
 </div>
 
 <div class="nutri-card">
@@ -1890,6 +1905,7 @@ const DAYS = [
 ];
 
 </script>
-<script src="./journal.js"></script>
+<script src="./mass-plan.js?v=3"></script>
+<script src="./journal.js?v=3"></script>
 </body>
 </html>

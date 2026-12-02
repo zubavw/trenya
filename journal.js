@@ -3,8 +3,14 @@
 const $ = id => document.getElementById(id);
 const maximumWeek = 9999;
 const formatter = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
-const dayById = new Map(DAYS.map(day => [day.id, day]));
+const plans = { mass: MASS_DAYS, legacy: DAYS };
+const daysByPlan = Object.fromEntries(Object.entries(plans).map(([name, days]) => [
+  name, new Map(days.map(day => [day.id, day]))
+]));
+const legacyDayLabels = ['Пн', 'Вт', 'Чт', 'Пт'];
+const metrics = { bodyWeight: 'кг', waist: 'см' };
 const previousDay = /^[1-4]$/;
+let plan = 'mass';
 let week = 1;
 let dayId = 1;
 let journal = {};
@@ -29,18 +35,34 @@ function isWeek(value) {
   return /^\d{1,4}$/.test(value) && Number(value) >= 1 && Number(value) <= maximumWeek;
 }
 
+function exercisesFor(day) {
+  return day.exercises.flatMap(exercise => [exercise, ...(exercise.alternatives ?? [])]);
+}
+
+function planPrefix(name = plan) {
+  return name === 'mass' ? 'mass_' : '';
+}
+
 function inspectKey(key) {
-  let match = /^w(\d{1,4})_d([1-4])e(e\d+)_(done|[sr][1-4])$/.exec(key);
+  if (typeof key !== 'string') return null;
+  const name = key.startsWith('mass_') ? 'mass' : 'legacy';
+  const localKey = key.slice(planPrefix(name).length);
+  let match = /^w(\d{1,4})_d([1-4])e(e\d+)_(done|variant|[sri][1-4])$/.exec(localKey);
   if (match && isWeek(match[1])) {
-    const exercise = dayById.get(Number(match[2])).exercises.find(item => item.id === match[3]);
+    const exercise = exercisesFor(daysByPlan[name].get(Number(match[2]))).find(item => item.id === match[3]);
     const slot = match[4];
-    if (exercise && (slot === 'done' || Number(slot[1]) <= exercise.sets)) {
-      return { week: Number(match[1]), day: Number(match[2]), exercise, slot };
+    if (!exercise) return null;
+    if (slot === 'variant' ? exercise.alternatives?.length : slot === 'done' || Number(slot[1]) <= exercise.sets) {
+      return { plan: name, week: Number(match[1]), day: Number(match[2]), exercise, slot };
     }
   }
-  match = /^(?:w(\d{1,4})_d([1-4])_complete|notes_w(\d{1,4})_d([1-4]))$/.exec(key);
+  match = /^(?:w(\d{1,4})_d([1-4])_complete|notes_w(\d{1,4})_d([1-4]))$/.exec(localKey);
   if (match && isWeek(match[1] ?? match[3])) {
-    return { week: Number(match[1] ?? match[3]), day: Number(match[2] ?? match[4]), slot: match[1] ? 'complete' : 'notes' };
+    return { plan: name, week: Number(match[1] ?? match[3]), day: Number(match[2] ?? match[4]), slot: match[1] ? 'complete' : 'notes' };
+  }
+  match = /^w(\d{1,4})_(bodyWeight|waist)$/.exec(localKey);
+  if (name === 'mass' && match && isWeek(match[1])) {
+    return { plan: name, week: Number(match[1]), slot: match[2] };
   }
   return null;
 }
@@ -51,17 +73,19 @@ function validateEntry(key, value) {
   if (!record) return false;
   if (record.slot === 'notes') return value.length <= 20000;
   if (record.slot === 'done' || record.slot === 'complete') return value === '0' || value === '1';
+  if (record.slot === 'variant') return [record.exercise, ...record.exercise.alternatives].some(exercise => exercise.id === value);
   const n = numeric(value);
   if (n === null) return false;
-  return record.slot.startsWith('r')
-    ? Number.isInteger(n) && n <= 999 && !record.exercise.isTime
-    : n <= 9999;
+  if (Object.hasOwn(metrics, record.slot)) return n > 0 && n <= 999;
+  if (record.slot.startsWith('i')) return record.plan === 'mass' && Number.isInteger(n) && n <= 9 && !record.exercise.isTime;
+  if (record.slot.startsWith('r')) return Number.isInteger(n) && n <= 999 && !record.exercise.isTime;
+  return n <= 9999;
 }
 
 function validStoredEntry(key, value) {
   const record = inspectKey(key);
   if (!record || typeof value !== 'string') return false;
-  if (record.slot.startsWith('s') || record.slot === 'notes') return value.length <= 20000;
+  if (record.plan === 'legacy' && record.slot.startsWith('s')) return value.length <= 20000;
   return validateEntry(key, value);
 }
 
@@ -108,88 +132,158 @@ function storePreference(key, value) {
 }
 
 function dayKey(day, suffix, atWeek = week) {
-  return `w${atWeek}_d${day}_${suffix}`;
+  return `${planPrefix()}w${atWeek}_d${day}_${suffix}`;
 }
 
 function exerciseKey(day, exercise, suffix, atWeek = week) {
-  return `w${atWeek}_d${day}e${exercise}_${suffix}`;
+  return `${planPrefix()}w${atWeek}_d${day}e${exercise}_${suffix}`;
+}
+
+function noteKey(day) {
+  return `${planPrefix()}notes_w${week}_d${day}`;
+}
+
+function metricKey(metric, atWeek = week) {
+  return `mass_w${atWeek}_${metric}`;
+}
+
+function readView(name) {
+  const savedWeek = localStorage.getItem(planPrefix(name) + 'currentWeek');
+  const savedDay = localStorage.getItem(planPrefix(name) + 'activeDay');
+  return {
+    week: isWeek(savedWeek) ? Number(savedWeek) : 1,
+    day: previousDay.test(savedDay) ? Number(savedDay) : 1
+  };
+}
+
+function plannedSets(day, exercise, index, atWeek = week) {
+  if (plan === 'legacy' || day.optional || atWeek >= 3) return exercise.sets;
+  return Math.min(exercise.sets, atWeek === 1 && index >= 4 ? 1 : 2);
+}
+
+function variantFor(day, exercise, earlier) {
+  if (!exercise.alternatives?.length) return exercise;
+  let selected = journal[exerciseKey(day.id, exercise.id, 'variant')];
+  if (selected === undefined) {
+    for (const previous of earlier) {
+      selected = journal[exerciseKey(day.id, exercise.id, 'variant', previous)];
+      if (selected !== undefined) break;
+    }
+  }
+  return exercise.alternatives.find(option => option.id === selected) ?? exercise;
 }
 
 function hasExternalOnly(exercise) {
   return exercise.svg === 'pullup' || exercise.svg === 'dips';
 }
 
-function renderSetInputs(day, exercise) {
+function renderSetInputs(exercise, count) {
   const unit = exercise.isTime ? 'сек' : 'кг';
   const weightLabel = hasExternalOnly(exercise) ? '+кг' : unit;
-  return Array.from({ length: exercise.sets }, (_, index) => {
+  return Array.from({ length: count }, (_, index) => {
     const slot = index + 1;
     const label = `${exercise.name}, подход ${slot}`;
     const repetitions = exercise.isTime ? '' : `<input class="weight-input" data-slot="r${slot}" type="text"
-      inputmode="numeric" maxlength="3" placeholder="повт." aria-label="${label}, повторения">`;
+      inputmode="numeric" maxlength="3" placeholder="повт." aria-label="${label}, повторения${exercise.perSide ? ' на руку' : ''}">`;
+    const reserve = plan === 'mass' && !exercise.isTime ? `<input class="weight-input rir-input" data-slot="i${slot}" type="text"
+      inputmode="numeric" maxlength="1" placeholder="запас" aria-label="${label}, повторов в запасе">` : '';
     return `<div class="weight-input-group">
       <span class="set-indicator">Подход ${slot}</span>
       <input class="weight-input" data-slot="s${slot}" type="text" inputmode="${exercise.isTime ? 'numeric' : 'decimal'}"
         maxlength="8" placeholder="${weightLabel}" aria-label="${label}, ${unit}">
       ${repetitions}
+      ${reserve}
     </div>`;
   }).join('');
 }
 
+function stageDescription(day) {
+  if (plan === 'legacy') return day.desc;
+  if (day.optional) return week <= 2
+    ? 'Дополнительная тренировка после двух недель возвращения.'
+    : 'Если успеваешь четвёртый раз, выбери 2–4 упражнения. Оставляй запас к следующей тренировке.';
+  if (week === 1) return 'Возвращение · оставляй 3–4 чистых повтора в запасе.';
+  if (week === 2) return 'Возвращение · если восстановился, сделай до двух рабочих подходов. Оставляй 2–3 повтора в запасе.';
+  return 'Набор массы · когда все подходы у верхней границы повторов с запасом около двух, прибавь минимум веса.';
+}
+
+function renderExercise(day, base, index, earlier) {
+  const exercise = variantFor(day, base, earlier);
+  const numberOfSets = plannedSets(day, exercise, index);
+  let visibleSets = numberOfSets;
+  for (let slot = numberOfSets + 1; slot <= exercise.sets; slot++) {
+    if (['s', 'r', 'i'].some(field => journal[exerciseKey(day.id, exercise.id, field + slot)] !== undefined)) visibleSets = slot;
+  }
+  const [start, finish] = EXERCISES_SVG[exercise.svg] ?? [];
+  const description = hasExternalOnly(exercise) ? 'Укажи повторы. Вес — добавленное отягощение.'
+    : exercise.perSide ? 'Введи вес одной гантели или одной стороны и повторы на руку.' : '';
+  const variants = base.alternatives?.length ? `<label class="variant-label">Вариант упражнения
+    <select class="exercise-variant" data-base="${base.id}">
+      ${[base, ...base.alternatives].map(option =>
+        `<option value="${option.id}"${option.id === exercise.id ? ' selected' : ''}>${option.name}</option>`
+      ).join('')}
+    </select></label>` : '';
+  return `<article class="exercise" data-day="${day.id}" data-base="${base.id}" data-ex="${exercise.id}">
+    <div class="exercise-header">
+      <button type="button" class="checkbox exercise-done" aria-pressed="false" aria-label="Отметить — ${exercise.name}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg>
+      </button>
+      <button type="button" class="exercise-open" aria-expanded="false" aria-controls="exercise-${day.id}-${base.id}">
+        <span class="exercise-title">${exercise.name}<span class="sets">${numberOfSets} × ${exercise.reps}</span></span>
+        <span class="toggle-arrow" aria-hidden="true">⌄</span>
+      </button>
+    </div>
+    <div class="exercise-body" id="exercise-${day.id}-${base.id}" hidden>
+      <div class="weight-tracker">
+        ${variants}
+        <div class="weight-tracker-title">
+          <span>Запись подходов</span>
+          <span class="last-week"></span>
+        </div>
+        ${week === 1 && exercise.start ? `<p class="card-context">После разминки попробуй ${exercise.start}. Подстрой по запасу повторов.</p>` : ''}
+        ${description ? `<p class="card-context">${description}</p>` : ''}
+        <div class="weight-inputs" style="--set-count:${visibleSets}">${renderSetInputs(exercise, visibleSets)}</div>
+      </div>
+      <details class="exercise-guide">
+        <summary>Техника упражнения</summary>
+        ${start ? `<div class="exercise-illustration">
+          <div class="phases" aria-hidden="true">
+            <div class="phase">${start}<div class="phase-label">Старт</div></div>
+            <span class="phase-arrow">→</span>
+            <div class="phase">${finish}<div class="phase-label">Финиш</div></div>
+          </div>
+        </div>` : ''}
+        <div class="exercise-details">
+          <p class="technique-text">${exercise.tech}</p>
+          <p class="technique-text">${exercise.target}</p>
+        </div>
+      </details>
+    </div>
+  </article>`;
+}
+
 function renderDays() {
-  $('daysContainer').innerHTML = DAYS.map(day => `
+  const days = plans[plan];
+  const earlier = populatedWeeks(true).filter(number => number < week).reverse();
+  $('dayTabs').innerHTML = days.map((day, index) => `<button type="button" class="day-tab" data-day="${day.id}">
+    <span class="tab-label">${plan === 'legacy' ? legacyDayLabels[index] : day.optional ? 'Доп.' : 'Основной'}</span>
+    ${day.tab ?? day.name}</button>`).join('');
+  $('daysContainer').innerHTML = days.map(day => `
     <section class="day-content" data-day="${day.id}" aria-labelledby="day-heading-${day.id}">
       <div class="day-header">
-        <h2 id="day-heading-${day.id}">${day.name} <span>${day.subtitle}</span></h2>
-        <p>${day.desc}</p>
+        <h2 id="day-heading-${day.id}">${day.name}${day.subtitle ? ` <span>${day.subtitle}</span>` : ''}</h2>
+        <p class="plan-stage">${stageDescription(day)}</p>
         <div class="progress-bar" aria-hidden="true"><div class="progress-fill"></div></div>
-        <div class="progress-text"><span class="done-count"></span><span>${day.exercises.length} упражнений</span></div>
+        <div class="progress-text"><span class="done-count"></span><span>${day.optional ? 'На выбор' : `${day.exercises.length} упражнений`}</span></div>
       </div>
-      ${day.exercises.map(exercise => {
-        const [start, finish] = EXERCISES_SVG[exercise.svg];
-        const description = hasExternalOnly(exercise) ? 'Укажи повторы. Вес — добавленное отягощение.' : '';
-        return `<article class="exercise" data-day="${day.id}" data-ex="${exercise.id}">
-          <div class="exercise-header">
-            <button type="button" class="checkbox exercise-done" aria-pressed="false" aria-label="Отметить — ${exercise.name}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg>
-            </button>
-            <button type="button" class="exercise-open" aria-expanded="false" aria-controls="exercise-${day.id}-${exercise.id}">
-              <span class="exercise-title">${exercise.name}<span class="sets">${exercise.sets} × ${exercise.reps}</span></span>
-              <span class="toggle-arrow" aria-hidden="true">⌄</span>
-            </button>
-          </div>
-          <div class="exercise-body" id="exercise-${day.id}-${exercise.id}" hidden>
-            <div class="weight-tracker">
-              <div class="weight-tracker-title">
-                <span>Запись подходов</span>
-                <span class="last-week"></span>
-              </div>
-              ${description ? `<p class="card-context">${description}</p>` : ''}
-              <div class="weight-inputs" style="--set-count:${exercise.sets}">${renderSetInputs(day.id, exercise)}</div>
-            </div>
-            <details class="exercise-guide">
-              <summary>Техника упражнения</summary>
-              <div class="exercise-illustration">
-                <div class="phases" aria-hidden="true">
-                  <div class="phase">${start}<div class="phase-label">Старт</div></div>
-                  <span class="phase-arrow">→</span>
-                  <div class="phase">${finish}<div class="phase-label">Финиш</div></div>
-                </div>
-              </div>
-              <div class="exercise-details">
-                <p class="technique-text">${exercise.tech}</p>
-                <p class="technique-text">${exercise.target}</p>
-              </div>
-            </details>
-          </div>
-        </article>`;
-      }).join('')}
+      ${day.exercises.map((exercise, index) => renderExercise(day, exercise, index, earlier)).join('')}
       <div class="notes-section">
         <h3><label for="notes-${day.id}">Заметки за тренировку</label></h3>
         <textarea id="notes-${day.id}" maxlength="20000" placeholder="Самочувствие, техника, что изменить в следующий раз"></textarea>
       </div>
       <button type="button" class="complete-day-btn" aria-pressed="false">Завершить тренировку</button>
     </section>`).join('');
+  showDay(dayId);
 }
 
 function showDay(next) {
@@ -212,7 +306,7 @@ function updateDay(day) {
     card.querySelector('.exercise-done').setAttribute('aria-pressed', String(checked));
   });
   section.querySelector('.done-count').textContent = `${count} выполнено`;
-  section.querySelector('.progress-fill').style.width = `${100 * count / day.exercises.length}%`;
+  section.querySelector('.progress-fill').style.width = `${day.optional && completed ? 100 : 100 * count / day.exercises.length}%`;
   const button = section.querySelector('.complete-day-btn');
   button.classList.toggle('done', completed);
   button.setAttribute('aria-pressed', String(completed));
@@ -223,7 +317,8 @@ function updateDay(day) {
 function readSet(day, exercise, slot, atWeek) {
   const weight = numeric(journal[exerciseKey(day, exercise.id, 's' + slot, atWeek)]);
   const reps = exercise.isTime ? null : numeric(journal[exerciseKey(day, exercise.id, 'r' + slot, atWeek)]);
-  return { weight, reps };
+  const reserve = exercise.isTime ? null : numeric(journal[exerciseKey(day, exercise.id, 'i' + slot, atWeek)]);
+  return { weight, reps, reserve };
 }
 
 function readSets(day, exercise, atWeek) {
@@ -239,13 +334,15 @@ function formatSet(set, exercise) {
   if (!set) return '—';
   if (exercise.isTime) return `${formatter.format(set.weight)} с`;
   const weight = set.weight !== null && set.weight > 0 ? `${formatter.format(set.weight)} кг` : '';
-  return [weight, set.reps !== null && set.reps > 0 ? `${set.reps} повт.` : ''].filter(Boolean).join(' × ') || '—';
+  const reps = set.reps > 0 ? `${set.reps} повт.${exercise.perSide ? ' на руку' : ''}` : '';
+  const result = [weight, reps].filter(Boolean).join(' × ') || '—';
+  return set.reserve === null ? result : `${result} · запас ${set.reserve}`;
 }
 
-function populatedWeeks() {
+function populatedWeeks(includeVariants = false) {
   return [...new Set(Object.entries(journal).flatMap(([key, value]) => {
     const entry = inspectKey(key);
-    if (!entry || value === '' || value === '0') return [];
+    if (!entry || entry.plan !== plan || (entry.slot === 'variant' && !includeVariants) || value === '' || value === '0') return [];
     return [entry.week];
   }))].sort((a, b) => a - b);
 }
@@ -263,7 +360,7 @@ function loadWeek() {
   const earlierWeeks = populatedWeeks().filter(number => number < week);
   document.querySelectorAll('.exercise').forEach(card => {
     const day = Number(card.dataset.day);
-    const exercise = dayById.get(day).exercises.find(item => item.id === card.dataset.ex);
+    const exercise = exercisesFor(daysByPlan[plan].get(day)).find(item => item.id === card.dataset.ex);
     card.querySelectorAll('[data-slot]').forEach(input => {
       input.value = journal[exerciseKey(day, exercise.id, input.dataset.slot)] ?? '';
       input.removeAttribute('aria-invalid');
@@ -272,25 +369,56 @@ function loadWeek() {
     card.querySelector('.last-week').textContent = earlier
       ? `Нед. ${earlier.week} · ${formatSet(earlier.set, exercise)}` : '';
   });
-  DAYS.forEach(day => {
-    $(`notes-${day.id}`).value = journal[`notes_w${week}_d${day.id}`] ?? '';
+  plans[plan].forEach(day => {
+    $(`notes-${day.id}`).value = journal[noteKey(day.id)] ?? '';
     updateDay(day);
   });
   $('currentWeekLabel').textContent = `Неделя ${week}`;
   $('weekNumDisplay').textContent = `${week}`;
   $('weekPrev').disabled = week === 1;
   $('weekNext').disabled = week === maximumWeek;
+  loadMetrics();
   if (document.querySelector('.main-tab.active').dataset.section === 'progress') renderProgress();
 }
 
 function trackedSetsFor(atWeek) {
-  return DAYS.flatMap(day => day.exercises.flatMap(exercise => readSets(day.id, exercise, atWeek)
+  return plans[plan].flatMap(day => exercisesFor(day).flatMap(exercise => readSets(day.id, exercise, atWeek)
     .filter(set => (set.weight ?? 0) > 0 || (set.reps ?? 0) > 0)
     .map(set => ({ ...set, exercise }))));
 }
 
-function completedCount(atWeek) {
-  return DAYS.filter(day => journal[dayKey(day.id, 'complete', atWeek)] === '1').length;
+function completedCount(atWeek, onlyMain = false) {
+  return plans[plan].filter(day => (!onlyMain || !day.optional) && journal[dayKey(day.id, 'complete', atWeek)] === '1').length;
+}
+
+function completionLabel(atWeek) {
+  const main = completedCount(atWeek, true);
+  if (plan === 'legacy') return `${main} / 4 тренировок`;
+  const extra = completedCount(atWeek) - main;
+  return `${main} / 3 основных${extra ? ' + 1 доп.' : ''}`;
+}
+
+function loadMetrics() {
+  $('bodyMetrics').hidden = plan !== 'mass';
+  if (plan !== 'mass') return;
+  $('bodyMetrics').querySelectorAll('[data-metric]').forEach(input => {
+    input.value = journal[metricKey(input.dataset.metric)] ?? '';
+    input.removeAttribute('aria-invalid');
+  });
+  renderMetricTrend();
+}
+
+function renderMetricTrend() {
+  const earlier = populatedWeeks().filter(number => number < week).reverse();
+  const changes = Object.entries(metrics).flatMap(([metric, unit]) => {
+    const current = numeric(journal[metricKey(metric)]);
+    const previous = earlier.find(number => journal[metricKey(metric, number)] !== undefined);
+    if (current === null || previous === undefined) return [];
+    const difference = current - numeric(journal[metricKey(metric, previous)]);
+    const formatted = formatter.format(difference);
+    return [`${metric === 'bodyWeight' ? 'Вес' : 'Талия'} ${difference > 0 ? '+' : ''}${formatted} ${unit} к неделе ${previous}`];
+  });
+  $('metricTrend').textContent = changes.join(' · ') || 'Для сравнения добавь замер ещё на одной неделе.';
 }
 
 function movement(current, before, exercise) {
@@ -320,20 +448,19 @@ function renderProgress() {
 
   const weekSets = trackedSetsFor(week);
   const measured = weekSets.filter(set => !set.exercise.isTime && set.weight > 0 && set.reps > 0);
-  const volume = measured.reduce((total, set) => total + set.weight * set.reps, 0);
-  const done = completedCount(week);
+  const volume = measured.reduce((total, set) => total + set.weight * set.reps * (set.exercise.perSide ? 2 : 1), 0);
   $('weekSummary').innerHTML = `
-    <p class="week-totals"><strong>${done} / ${DAYS.length}</strong> тренировок · <strong>${weekSets.length}</strong> ${plural(weekSets.length, 'подход', 'подхода', 'подходов')}</p>
+    <p class="week-totals"><strong>${completionLabel(week)}</strong> · <strong>${weekSets.length}</strong> ${plural(weekSets.length, 'подход', 'подхода', 'подходов')}</p>
     <p class="card-context">${measured.length
       ? `Объём ${formatter.format(volume)} кг × повт. по ${measured.length} подходам с весом и повторами.`
       : 'Объём появится после записи веса и повторов в одном подходе.'}</p>`;
 
-  const moves = DAYS.flatMap(day => day.exercises.flatMap(exercise => {
+  const moves = plans[plan].flatMap(day => exercisesFor(day).flatMap(exercise => {
     const current = bestSet(day.id, exercise, week);
     const previous = priorSet(day.id, exercise, earlier);
     if (!current && !previous) return [];
     return [`<div class="exercise-progress-item">
-      <div class="epi-name">${exercise.name}</div>
+      <div class="epi-name">${exercise.name}${plan === 'mass' ? ` · ${day.tab}` : ''}</div>
       <div class="epi-row"><span>${previous ? `Нед. ${previous.week} · ${formatSet(previous.set, exercise)} → ` : ''}<span class="val">${formatSet(current, exercise)}</span></span>
       ${movement(current, previous?.set, exercise)}</div>
     </div>`];
@@ -341,10 +468,9 @@ function renderProgress() {
   $('exerciseProgressList').innerHTML = moves.length ? moves.join('') : '<p class="empty-state">Здесь появятся твои подходы. Запиши вес, повторы или время на вкладке «Тренировки».</p>';
 
   $('weekHistory').innerHTML = weeks.length ? [...weeks].reverse().map(number => {
-    const count = completedCount(number);
     const loggedSets = trackedSetsFor(number).length;
     return `<button type="button" class="history-week${number === week ? ' selected' : ''}" data-week="${number}" aria-pressed="${number === week}">
-      <span>Неделя ${number}</span><span>${count}/${DAYS.length} тренировок · ${loggedSets} ${plural(loggedSets, 'подход', 'подхода', 'подходов')}</span>
+      <span>Неделя ${number}</span><span>${completionLabel(number)} · ${loggedSets} ${plural(loggedSets, 'подход', 'подхода', 'подходов')}</span>
     </button>`;
   }).join('') : '<p class="empty-state">В этом браузере пока нет записей. Если журнал на другом устройстве, открой «Журнал» → «Загрузить журнал».</p>';
 }
@@ -352,12 +478,39 @@ function renderProgress() {
 function setWeek(next) {
   if (next < 1 || next > maximumWeek) return;
   week = next;
-  storePreference('currentWeek', week);
+  storePreference(planPrefix() + 'currentWeek', week);
+  renderDays();
+  loadWeek();
+}
+
+function selectPlan(name) {
+  if (!Object.hasOwn(plans, name)) return;
+  plan = name;
+  $('activePlan').value = plan;
+  let view = { week: 1, day: 1 };
+  try {
+    view = readView(plan);
+    localStorage.setItem('trenya_plan', plan);
+  } catch {
+    showStatus('Браузер не смог запомнить выбранный план.');
+  }
+  week = view.week;
+  dayId = view.day;
+  renderDays();
   loadWeek();
 }
 
 function exportJournal() {
-  const file = new Blob([JSON.stringify({ app: 'zubavw-trenya', version: 1, week, day: dayId, records: journal }, null, 2)], { type: 'application/json' });
+  let views;
+  try {
+    views = { mass: readView('mass'), legacy: readView('legacy') };
+    journal = readJournal();
+  } catch {
+    $('journalStatus').textContent = 'Хранилище браузера недоступно для выгрузки.';
+    return;
+  }
+  const backup = { app: 'zubavw-trenya', version: 2, activePlan: plan, views, records: journal };
+  const file = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
@@ -375,7 +528,7 @@ async function importJournal(file) {
   try {
     if (file.size > 5 * 1024 * 1024) throw new Error('size');
     const data = JSON.parse(await file.text());
-    if (data?.app !== 'zubavw-trenya' || data.version !== 1 || !data.records || typeof data.records !== 'object' || Array.isArray(data.records)) {
+    if (data?.app !== 'zubavw-trenya' || ![1, 2].includes(data.version) || !data.records || typeof data.records !== 'object' || Array.isArray(data.records)) {
       throw new Error('format');
     }
     const entries = Object.entries(data.records);
@@ -395,13 +548,17 @@ async function importJournal(file) {
     }
     const wasEmpty = Object.keys(journal).length === 0;
     newRecords.forEach(([key, value]) => { journal[key] = value; });
-    if (wasEmpty && isWeek(String(data.week))) setWeek(Number(data.week));
-    else loadWeek();
-    if (wasEmpty && previousDay.test(String(data.day))) {
-      showDay(Number(data.day));
-      storePreference('activeDay', Number(data.day));
+    if (wasEmpty) {
+      const views = data.version === 1 ? { legacy: data } : data.views;
+      for (const name of Object.keys(plans)) {
+        const view = views?.[name];
+        if (isWeek(view?.week)) storePreference(planPrefix(name) + 'currentWeek', view.week);
+        if (previousDay.test(view?.day)) storePreference(planPrefix(name) + 'activeDay', view.day);
+      }
     }
-    status.textContent = `Добавлено записей: ${newRecords.length}.${conflicts.length ? ` Расхождений: ${conflicts.length}. Сохранены записи с этого устройства.` : ''}`;
+    selectPlan(wasEmpty && Object.hasOwn(plans, data.activePlan) ? data.activePlan : plan);
+    const oldOnly = data.version === 1 && newRecords.length > 0;
+    status.textContent = `Добавлено записей: ${newRecords.length}.${oldOnly ? ' Открой «Верх / Низ», чтобы увидеть старый журнал.' : ''}${conflicts.length ? ` Расхождений: ${conflicts.length}. Сохранены записи с этого устройства.` : ''}`;
   } catch {
     status.textContent = 'Не удалось загрузить журнал. Выбери JSON-копию из этого приложения и проверь доступ к хранилищу.';
   }
@@ -426,6 +583,7 @@ function drawRest() {
 }
 
 function bindEvents() {
+  $('activePlan').addEventListener('change', event => selectPlan(event.target.value));
   document.querySelector('.main-tabs').addEventListener('click', event => {
     const button = event.target.closest('.main-tab');
     if (!button) return;
@@ -443,12 +601,12 @@ function bindEvents() {
     const button = event.target.closest('.day-tab');
     if (!button) return;
     showDay(Number(button.dataset.day));
-    storePreference('activeDay', dayId);
+    storePreference(planPrefix() + 'activeDay', dayId);
   });
   $('daysContainer').addEventListener('click', event => {
     const trigger = event.target.closest('button');
     if (!trigger) return;
-    const day = dayById.get(Number(trigger.closest('.day-content').dataset.day));
+    const day = daysByPlan[plan].get(Number(trigger.closest('.day-content').dataset.day));
     const card = trigger.closest('.exercise');
     if (trigger.matches('.exercise-open')) {
       const body = $(trigger.getAttribute('aria-controls'));
@@ -471,7 +629,7 @@ function bindEvents() {
   });
   $('daysContainer').addEventListener('input', event => {
     const input = event.target;
-    if (input.matches('textarea')) storeValue(`notes_w${week}_d${input.closest('.day-content').dataset.day}`, input.value);
+    if (input.matches('textarea')) storeValue(noteKey(input.closest('.day-content').dataset.day), input.value);
     if (!input.matches('[data-slot]')) return;
     const card = input.closest('.exercise');
     const key = exerciseKey(card.dataset.day, card.dataset.ex, input.dataset.slot);
@@ -479,6 +637,25 @@ function bindEvents() {
     const valid = value === '' || validateEntry(key, value);
     input.setAttribute('aria-invalid', String(!valid));
     if (valid) storeValue(key, value);
+  });
+  $('daysContainer').addEventListener('change', event => {
+    const select = event.target;
+    if (!select.matches('.exercise-variant')) return;
+    const card = select.closest('.exercise');
+    const day = daysByPlan[plan].get(Number(card.dataset.day));
+    const index = day.exercises.findIndex(exercise => exercise.id === select.dataset.base);
+    if (index < 0) return;
+    const key = exerciseKey(day.id, select.dataset.base, 'variant');
+    if (!validateEntry(key, select.value) || !storeValue(key, select.value)) {
+      select.value = card.dataset.ex;
+      return;
+    }
+    const earlier = populatedWeeks(true).filter(number => number < week).reverse();
+    card.outerHTML = renderExercise(day, day.exercises[index], index, earlier);
+    loadWeek();
+    const replacement = document.querySelector(`.exercise[data-day="${day.id}"][data-base="${select.dataset.base}"]`);
+    replacement.querySelector('.exercise-open').click();
+    replacement.querySelector('.exercise-variant').focus();
   });
   $('daysContainer').addEventListener('focusout', event => {
     const input = event.target;
@@ -488,6 +665,25 @@ function bindEvents() {
     input.value = journal[key] ?? '';
     input.removeAttribute('aria-invalid');
     showStatus('Значение не записано. Проверь число в подходе.');
+  });
+  $('bodyMetrics').addEventListener('input', event => {
+    const input = event.target;
+    if (!input.matches('[data-metric]') || plan !== 'mass') return;
+    const key = metricKey(input.dataset.metric);
+    const value = input.value.trim();
+    const valid = value === '' || validateEntry(key, value);
+    input.setAttribute('aria-invalid', String(!valid));
+    if (valid && storeValue(key, value)) {
+      renderMetricTrend();
+      renderProgress();
+    }
+  });
+  $('bodyMetrics').addEventListener('focusout', event => {
+    const input = event.target;
+    if (input.getAttribute('aria-invalid') !== 'true') return;
+    input.value = journal[metricKey(input.dataset.metric)] ?? '';
+    input.removeAttribute('aria-invalid');
+    showStatus('Проверь значение замера.');
   });
   $('weekPrev').addEventListener('click', () => setWeek(week - 1));
   $('weekNext').addEventListener('click', () => setWeek(week + 1));
@@ -539,8 +735,10 @@ function bindEvents() {
     if (!document.hidden && restUntil) drawRest();
   });
   window.addEventListener('storage', event => {
-    if (event.key !== null && !inspectKey(event.key)) return;
+    const entry = inspectKey(event.key);
+    if (event.key !== null && !entry) return;
     journal = readJournal();
+    if (event.key === null || (entry.plan === plan && entry.slot === 'variant')) renderDays();
     loadWeek();
   });
 }
@@ -548,15 +746,16 @@ function bindEvents() {
 function init() {
   try {
     journal = readJournal();
-    const savedWeek = localStorage.getItem('currentWeek');
-    const savedDay = localStorage.getItem('activeDay');
-    if (isWeek(savedWeek)) week = Number(savedWeek);
-    if (previousDay.test(savedDay)) dayId = Number(savedDay);
+    const savedPlan = localStorage.getItem('trenya_plan');
+    if (Object.hasOwn(plans, savedPlan)) plan = savedPlan;
+    const view = readView(plan);
+    week = view.week;
+    dayId = view.day;
   } catch {
     showStatus('Хранилище браузера недоступно.');
   }
+  $('activePlan').value = plan;
   renderDays();
-  showDay(dayId);
   loadWeek();
   bindEvents();
 
