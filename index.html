@@ -2,12 +2,16 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Тренировки">
 <meta name="theme-color" content="#0a0a0a">
-<title>Программа тренировок</title>
+<meta name="application-version" content="2.0.0">
+<title>Тренировки · ZUBAVW</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -677,6 +681,7 @@
   }
   .pin-error-msg.show { opacity: 1; }
 </style>
+<link rel="stylesheet" href="./app.css">
 </head>
 <body>
 
@@ -701,35 +706,43 @@
     <button class="pin-key" data-num="7">7</button>
     <button class="pin-key" data-num="8">8</button>
     <button class="pin-key" data-num="9">9</button>
-    <button class="pin-key empty"></button>
+    <span class="pin-key empty" aria-hidden="true"></span>
     <button class="pin-key" data-num="0">0</button>
-    <button class="pin-key action" id="pinDelete">⌫</button>
+    <button class="pin-key action" id="pinDelete" aria-label="Удалить цифру">⌫</button>
   </div>
   <div class="pin-error-msg" id="pinError"></div>
 </div>
 
-<div class="header">
+<header class="header">
   <div class="header-row">
-    <h1>🔥 Тренировки</h1>
+    <h1>Тренировки</h1>
     <div class="header-buttons">
-      <button class="icon-btn" onclick="showResetModal()" title="Сброс">↺</button>
+      <button class="icon-btn action-label" id="openRest" type="button" aria-controls="restPanel" aria-expanded="false">Отдых</button>
+      <button class="icon-btn action-label" id="openSettings" type="button">Журнал</button>
     </div>
   </div>
   <div class="week-display">
-    <span>Текущая неделя: <strong id="currentWeekLabel">Неделя 1</strong></span>
-    <div class="week-nav">
-      <button onclick="changeWeek(-1)">◀</button>
-      <span class="week-num" id="weekNumDisplay">Нед. 1</span>
-      <button onclick="changeWeek(1)">▶</button>
+    <strong id="currentWeekLabel">Неделя 1</strong>
+    <div class="week-nav" aria-label="Выбор недели">
+      <button id="weekPrev" type="button" aria-label="Предыдущая неделя">‹</button>
+      <span class="week-num" id="weekNumDisplay" aria-live="polite">Нед. 1</span>
+      <button id="weekNext" type="button" aria-label="Следующая неделя">›</button>
     </div>
   </div>
-</div>
+  <div id="restPanel" class="rest-panel" hidden>
+    <span id="restClock" role="timer">Выбери время отдыха</span>
+    <button class="btn-cancel" type="button" data-rest="60">60 с</button>
+    <button class="btn-cancel" type="button" data-rest="90">90 с</button>
+    <button class="btn-cancel" type="button" data-rest="120">120 с</button>
+    <button class="btn-cancel" type="button" id="restStop" aria-label="Остановить таймер">×</button>
+  </div>
+</header>
 
-<div class="main-tabs">
-  <button class="main-tab active" data-section="workouts">Тренировки</button>
-  <button class="main-tab" data-section="progress">Прогресс</button>
-  <button class="main-tab" data-section="nutrition">Питание</button>
-</div>
+<nav class="main-tabs" aria-label="Разделы">
+  <button class="main-tab active" data-section="workouts" aria-pressed="true">Тренировки</button>
+  <button class="main-tab" data-section="progress" aria-pressed="false">Прогресс</button>
+  <button class="main-tab" data-section="nutrition" aria-pressed="false">Питание</button>
+</nav>
 
 <!-- ========== WORKOUTS SECTION ========== -->
 <div class="main-section active" data-section="workouts">
@@ -744,96 +757,39 @@
 <!-- Контент дней генерируется JavaScript -->
 <div id="daysContainer"></div>
 
-<div class="info-block">
-  <strong>💡 Совет:</strong> Между подходами отдыхай 90–120 сек на базовых и 60–75 сек на изолирующих. Перед основным весом — 1–2 разминочных подхода.
-  <br><br>
-  <strong>📈 Прогрессия:</strong> Если сделал верхнюю границу повторов во всех подходах — на следующую неделю +2.5 кг.
-  <br><br>
-  <strong>🛏 Восстановление:</strong> 7–9 часов сна, 2 дня полного отдыха.
-</div>
-
 </div>
 
 <!-- ========== PROGRESS SECTION ========== -->
-<div class="main-section" data-section="progress">
-
-<div class="stats-row">
-  <div class="stat-tile">
-    <div class="num" id="totalWorkouts">0</div>
-    <div class="label">Всего<br>тренировок</div>
+<section class="main-section" data-section="progress" aria-label="Прогресс">
+  <div class="stats-row">
+    <div class="stat-tile"><div class="num" id="totalWorkouts">0</div><div class="label">Тренировок</div></div>
+    <div class="stat-tile"><div class="num" id="totalSets">0</div><div class="label">Подходов в журнале</div></div>
+    <div class="stat-tile"><div class="num" id="currentStreak">0</div><div class="label">Недель в последней серии</div></div>
   </div>
-  <div class="stat-tile">
-    <div class="num" id="currentStreak">0</div>
-    <div class="label">Текущий<br>стрик нед.</div>
+  <div class="stat-card">
+    <h3>Итоги выбранной недели</h3>
+    <div id="weekSummary"></div>
   </div>
-  <div class="stat-tile">
-    <div class="num" id="totalVolume">0</div>
-    <div class="label">Тонн<br>поднято</div>
+  <div class="stat-card">
+    <h3>Динамика упражнений</h3>
+    <p class="card-context">Лучший подход выбранной недели в сравнении с предыдущей записью.</p>
+    <div id="exerciseProgressList"></div>
   </div>
-</div>
-
-<div class="stat-card">
-  <h3>📊 Прогресс по упражнениям</h3>
-  <p style="font-size:12px; color:#888; margin:0 0 12px;">
-    Сравнение лучшего веса этой недели с прошлой.
-  </p>
-  <div id="exerciseProgressList">
-    <div class="empty-state">
-      <div class="icon">📈</div>
-      Начни тренироваться и вписывать веса — здесь появится твой прогресс по каждому упражнению.
-    </div>
+  <div class="stat-card">
+    <h3>История недель</h3>
+    <div id="weekHistory"></div>
   </div>
-</div>
-
-<div class="stat-card">
-  <h3>📅 История недель</h3>
-  <div id="weekHistory">
-    <div class="empty-state" style="padding:20px;">
-      Здесь будет показано, сколько тренировок ты завершил в каждой неделе.
-    </div>
-  </div>
-</div>
-
-</div>
+</section>
 
 <!-- ========== NUTRITION SECTION ========== -->
 <div class="main-section" data-section="nutrition">
 
 <div class="nutri-card">
-  <h3>🍽 Суточная норма (для рекомп.)</h3>
+  <h3>Ориентиры из программы</h3>
   <div class="nutri-row"><span>Калории</span><span>2700–2800 ккал</span></div>
-  <div class="nutri-row"><span>Белок</span><span>145–175 г (1.8–2.2 г/кг)</span></div>
-  <div class="nutri-row"><span>Жиры</span><span>65–80 г (0.8–1 г/кг)</span></div>
+  <div class="nutri-row"><span>Белок</span><span>145–175 г</span></div>
+  <div class="nutri-row"><span>Жиры</span><span>65–80 г</span></div>
   <div class="nutri-row"><span>Углеводы</span><span>300–350 г</span></div>
-  <div class="nutri-row"><span>Вода</span><span>2.5–3.5 л</span></div>
-</div>
-
-<div class="nutri-card">
-  <h3>💊 Добавки</h3>
-  <div class="supplement-item">
-    <strong>Креатин моногидрат</strong>
-    <div class="dosage">5 г каждый день (без перерывов), в любое время с водой. Эффект накопится за 3–4 недели. +5–15% к силе.</div>
-  </div>
-  <div class="supplement-item">
-    <strong>Протеин (сывороточный)</strong>
-    <div class="dosage">1–2 порции по 25–30 г в день, если не добираешь белок из еды. После тренировки и/или между приёмами пищи.</div>
-  </div>
-  <div class="supplement-item">
-    <strong>Витамин D3</strong>
-    <div class="dosage">2000 МЕ в день, особенно осенью-зимой. Поддерживает тестостерон и кости.</div>
-  </div>
-  <div class="supplement-item">
-    <strong>Омега-3</strong>
-    <div class="dosage">1–2 г EPA+DHA в день. Восстановление, суставы, мозг.</div>
-  </div>
-  <div class="supplement-item">
-    <strong>Магний</strong>
-    <div class="dosage">300–400 мг вечером. Сон и восстановление.</div>
-  </div>
-  <div class="supplement-item" style="opacity:0.6;">
-    <strong>Аргинин</strong>
-    <div class="dosage">НЕ рекомендую — исследования показывают слабый эффект у здоровых людей. Лучше купить креатин или нормальную еду.</div>
-  </div>
 </div>
 
 <div class="nutri-card">
@@ -847,29 +803,27 @@
   <div class="nutri-row"><span>Протеин (1 мерник)</span><span>~25 г</span></div>
 </div>
 
-<div class="info-block">
-  <strong>📌 Главное:</strong> Постоянство важнее идеального плана. 80% дней попадаешь в норму → результат гарантирован за полгода-год. Зефир, сладкое — только в пределах общей калорийности и редко (он не помогает мышцам).
 </div>
 
-</div>
-
-<!-- ===== MODAL ===== -->
-<div class="modal-overlay" id="resetModal">
-  <div class="modal">
-    <h3>Что сбросить?</h3>
-    <p>Выбери, что именно очистить. Прогресс по неделям сохранится, если не выбрать «Полный сброс».</p>
-    <div style="display:flex; flex-direction:column; gap:8px;">
-      <button class="btn-cancel" onclick="resetCurrentDay()">Только текущий день</button>
-      <button class="btn-cancel" onclick="resetCurrentWeek()">Всю текущую неделю</button>
-      <button class="btn-danger" onclick="resetAll()">Полный сброс (все недели)</button>
-      <button class="btn-primary" onclick="closeResetModal()" style="margin-top:6px;">Отмена</button>
-    </div>
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+  <div class="dialog-head">
+    <h2 id="settingsTitle">Журнал тренировок</h2>
+    <button type="button" class="icon-btn" id="closeSettings" aria-label="Закрыть">×</button>
   </div>
-</div>
+  <p>Записи хранятся на этом устройстве. Скачай копию, чтобы перенести их на другое устройство.</p>
+  <button type="button" class="btn-primary" id="exportJournal">Скачать журнал</button>
+  <button type="button" class="btn-cancel" id="importJournal">Загрузить журнал</button>
+  <input type="file" id="journalFile" accept=".json,application/json" hidden>
+  <p id="journalStatus" class="journal-status" role="status"></p>
+  <div class="install-block">
+    <h3>Добавить на домашний экран</h3>
+    <button type="button" class="btn-primary" id="installApp" hidden>Установить приложение</button>
+    <p>На iPhone открой сайт в Safari и выбери «Поделиться» → «На экран Домой». На Android открой меню браузера и выбери «Установить приложение» или «Добавить на главный экран».</p>
+  </div>
+</dialog>
 
-<div class="footer">
-  Программа сохраняется автоматически. Веса и отметки привязаны к неделям — можно переключаться вперёд-назад без потерь.
-</div>
+<footer class="footer">Записи сохраняются автоматически на этом устройстве.</footer>
+<div class="toast" id="appStatus" role="status" hidden></div>
 
 <!-- ============================================== -->
 <!-- ===== ДАННЫЕ УПРАЖНЕНИЙ И SVG-ИЛЛЮСТРАЦИИ ===== -->
@@ -1849,7 +1803,7 @@ const DAYS = [
     exercises: [
       { id: 'e1', name: 'Жим штанги лёжа', sets: 4, reps: '6–8', svg: 'bench_press',
         tech: 'Лопатки сведены и прижаты к скамье, лёгкий прогиб в пояснице, ноги на полу. Хват чуть шире плеч. Опускай штангу на уровень нижней части груди, касание лёгкое — без отбива. Локти под углом ~45° к корпусу.',
-        target: 'Грудь, передние дельты, трицепсы. Базовое упражнение. Прогрессируй +2.5 кг каждые 1–2 недели.' },
+        target: 'Грудь, передние дельты, трицепсы. Базовое упражнение.' },
       { id: 'e2', name: 'Тяга штанги в наклоне', sets: 4, reps: '6–8', svg: 'barbell_row',
         tech: 'Корпус наклонён ~45°, спина прямая, поясница не круглится. Тяни штангу к нижней части живота, сводя лопатки. Локти движутся назад вдоль тела. Пауза в верхней точке 1 сек.',
         target: 'Широчайшие, средняя часть спины, ромбовидные, бицепсы. Главное упражнение для толщины спины.' },
@@ -1935,549 +1889,7 @@ const DAYS = [
   }
 ];
 
-// =============================================
-// === ХРАНИЛИЩЕ ===
-// =============================================
-
-function sGet(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e) { return d; } }
-function sSet(k, v) { try { localStorage.setItem(k, v); } catch(e) {} }
-function sRemove(k) { try { localStorage.removeItem(k); } catch(e) {} }
-
-// Ключи привязаны к неделе: w{N}_{day}_{ex}_{slot}
-// State хранит current week
-let CURRENT_WEEK = parseInt(sGet('currentWeek', '1'));
-
-function key(day, ex, slot) {
-  return `w${CURRENT_WEEK}_d${day}e${ex}_${slot}`;
-}
-
-// =============================================
-// === ГЕНЕРАЦИЯ HTML ДЛЯ ДНЕЙ ===
-// =============================================
-
-function renderDays() {
-  const container = document.getElementById('daysContainer');
-  container.innerHTML = '';
-
-  DAYS.forEach((day, dIdx) => {
-    const div = document.createElement('div');
-    div.className = 'day-content' + (dIdx === 0 ? ' active' : '');
-    div.dataset.day = day.id;
-
-    let html = `
-      <div class="day-header">
-        <h2>${day.name} · ${day.subtitle}</h2>
-        <p>${day.desc}</p>
-        <div class="progress-bar"><div class="progress-fill"></div></div>
-        <div class="progress-text">
-          <span class="done-count">0 выполнено</span>
-          <span class="total-count">${day.exercises.length} упражнений</span>
-        </div>
-        <button class="complete-day-btn" onclick="toggleDayComplete(${day.id})">
-          <span class="cd-text">Отметить день завершённым</span>
-        </button>
-      </div>
-    `;
-
-    day.exercises.forEach((ex, exIdx) => {
-      const svg = EXERCISES_SVG[ex.svg] || ['<svg viewBox="0 0 100 100"><text x="50" y="50">?</text></svg>', '<svg viewBox="0 0 100 100"><text x="50" y="50">?</text></svg>'];
-      const inputType = ex.isTime ? 'сек' : 'кг × повт';
-
-      html += `
-        <div class="exercise" data-day="${day.id}" data-ex="${ex.id}">
-          <div class="exercise-header">
-            <div class="checkbox"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M5 12l5 5 9-11"/></svg></div>
-            <div class="exercise-title">${ex.name}<span class="sets">${ex.sets} × ${ex.reps}</span></div>
-            <div class="toggle-arrow">⌃</div>
-          </div>
-          <div class="exercise-body">
-            <div class="exercise-illustration">
-              <div class="phases">
-                <div class="phase">
-                  ${svg[0]}
-                  <div class="phase-label">СТАРТ</div>
-                </div>
-                <div class="phase-arrow">→</div>
-                <div class="phase">
-                  ${svg[1]}
-                  <div class="phase-label">ФИНИШ</div>
-                </div>
-              </div>
-            </div>
-            <div class="exercise-details">
-              <div class="technique-title">Техника</div>
-              <div class="technique-text">${ex.tech}</div>
-              <div class="technique-title">Цель</div>
-              <div class="technique-text">${ex.target}</div>
-              <div class="weight-tracker">
-                <div class="weight-tracker-title">
-                  <span>Рабочие веса (${inputType})</span>
-                  <span class="last-week" data-day="${day.id}" data-ex="${ex.id}"></span>
-                </div>
-                <div class="weight-inputs">
-                  ${generateInputs(day.id, ex.id, ex.sets)}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    });
-
-    html += `
-      <div class="notes-section">
-        <h3>Заметки за тренировку</h3>
-        <textarea data-key="notes_w${CURRENT_WEEK}_d${day.id}" placeholder="Самочувствие, ощущения, что получилось/не получилось..."></textarea>
-      </div>
-    `;
-
-    div.innerHTML = html;
-    container.appendChild(div);
-  });
-}
-
-function generateInputs(day, ex, sets) {
-  let html = '';
-  for (let i = 1; i <= 4; i++) {
-    if (i <= sets) {
-      html += `<div class="weight-input-group"><label>${i}</label><input type="text" inputmode="decimal" class="weight-input" data-input-key="${key(day, ex, 's'+i)}"></div>`;
-    } else {
-      html += `<div class="weight-input-group"><label>—</label><input type="text" class="weight-input" disabled></div>`;
-    }
-  }
-  return html;
-}
-
-// =============================================
-// === ИНИЦИАЛИЗАЦИЯ ===
-// =============================================
-
-function init() {
-  renderDays();
-  bindEvents();
-  loadStateForCurrentWeek();
-  updateWeekLabel();
-  updateProgressPage();
-}
-
-function bindEvents() {
-  // Main tabs (Тренировки / Прогресс / Питание)
-  document.querySelectorAll('.main-tab').forEach(t => {
-    t.addEventListener('click', () => {
-      const sec = t.dataset.section;
-      document.querySelectorAll('.main-tab').forEach(x => x.classList.remove('active'));
-      document.querySelectorAll('.main-section').forEach(x => x.classList.remove('active'));
-      t.classList.add('active');
-      document.querySelector(`.main-section[data-section="${sec}"]`).classList.add('active');
-      if (sec === 'progress') updateProgressPage();
-      window.scrollTo({top: 0, behavior: 'smooth'});
-    });
-  });
-
-  // Day tabs
-  document.querySelectorAll('.day-tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      const day = tab.dataset.day;
-      document.querySelectorAll('.day-tab').forEach(t => t.classList.remove('active'));
-      document.querySelectorAll('.day-content').forEach(c => c.classList.remove('active'));
-      tab.classList.add('active');
-      document.querySelector(`.day-content[data-day="${day}"]`).classList.add('active');
-      sSet('activeDay', day);
-      window.scrollTo({top: 0, behavior: 'smooth'});
-    });
-  });
-
-  // Restore active day
-  const savedDay = sGet('activeDay', '1');
-  if (savedDay !== '1') {
-    const btn = document.querySelector(`.day-tab[data-day="${savedDay}"]`);
-    if (btn) btn.click();
-  }
-
-  // Exercise expand/collapse
-  document.querySelectorAll('.exercise-header').forEach(h => {
-    h.addEventListener('click', (e) => {
-      if (e.target.closest('.checkbox')) return;
-      h.parentElement.classList.toggle('expanded');
-    });
-  });
-
-  // Checkboxes
-  document.querySelectorAll('.checkbox').forEach(cb => {
-    cb.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const ex = cb.closest('.exercise');
-      const day = ex.dataset.day;
-      const exId = ex.dataset.ex;
-      const k = `w${CURRENT_WEEK}_d${day}e${exId}_done`;
-      ex.classList.toggle('done');
-      sSet(k, ex.classList.contains('done') ? '1' : '0');
-      updateDayProgress(day);
-    });
-  });
-
-  // Weight inputs
-  document.querySelectorAll('.weight-input[data-input-key]').forEach(inp => {
-    inp.addEventListener('input', () => {
-      sSet(inp.dataset.inputKey, inp.value);
-      updateInputDelta(inp);
-    });
-  });
-
-  // Notes
-  document.querySelectorAll('textarea[data-key]').forEach(ta => {
-    ta.addEventListener('input', () => sSet(ta.dataset.key, ta.value));
-  });
-}
-
-function loadStateForCurrentWeek() {
-  // Restore checkboxes
-  document.querySelectorAll('.exercise').forEach(ex => {
-    const day = ex.dataset.day;
-    const exId = ex.dataset.ex;
-    const k = `w${CURRENT_WEEK}_d${day}e${exId}_done`;
-    if (sGet(k, '0') === '1') ex.classList.add('done');
-    else ex.classList.remove('done');
-  });
-
-  // Restore inputs and update keys
-  document.querySelectorAll('.weight-input[data-input-key]').forEach(inp => {
-    // Update key to current week
-    const oldKey = inp.dataset.inputKey;
-    const parts = oldKey.match(/w\d+_(.+)/);
-    if (parts) {
-      const newKey = `w${CURRENT_WEEK}_${parts[1]}`;
-      inp.dataset.inputKey = newKey;
-      inp.value = sGet(newKey, '');
-      updateInputDelta(inp);
-    }
-  });
-
-  // Restore notes (regenerate keys)
-  document.querySelectorAll('textarea[data-key]').forEach(ta => {
-    const parts = ta.dataset.key.match(/notes_w\d+_(d\d+)/);
-    if (parts) {
-      const newKey = `notes_w${CURRENT_WEEK}_${parts[1]}`;
-      ta.dataset.key = newKey;
-      ta.value = sGet(newKey, '');
-    }
-  });
-
-  // Update last-week badges
-  document.querySelectorAll('.last-week').forEach(span => {
-    const day = span.dataset.day;
-    const ex = span.dataset.ex;
-    if (CURRENT_WEEK > 1) {
-      const prevBest = getBestWeightForExercise(CURRENT_WEEK - 1, day, ex);
-      if (prevBest > 0) {
-        span.textContent = `Прошлая нед: ${prevBest}`;
-      } else {
-        span.textContent = '';
-      }
-    } else {
-      span.textContent = '';
-    }
-  });
-
-  // Update day progress for all days
-  DAYS.forEach(d => updateDayProgress(d.id));
-}
-
-function getBestWeightForExercise(week, day, ex) {
-  let best = 0;
-  for (let s = 1; s <= 4; s++) {
-    const v = parseFloat(sGet(`w${week}_d${day}e${ex}_s${s}`, ''));
-    if (!isNaN(v) && v > best) best = v;
-  }
-  return best;
-}
-
-function updateInputDelta(inp) {
-  // Compare to same slot in previous week
-  const m = inp.dataset.inputKey.match(/w(\d+)_(d\d+e\w+)_s(\d+)/);
-  if (!m) return;
-  const currentWeek = parseInt(m[1]);
-  const baseKey = m[2];
-  const slot = m[3];
-
-  if (currentWeek <= 1) {
-    inp.classList.remove('progress', 'regress');
-    return;
-  }
-
-  const currentVal = parseFloat(inp.value);
-  const prevVal = parseFloat(sGet(`w${currentWeek-1}_${baseKey}_s${slot}`, ''));
-
-  inp.classList.remove('progress', 'regress');
-  if (isNaN(currentVal) || isNaN(prevVal)) return;
-  if (currentVal > prevVal) inp.classList.add('progress');
-  else if (currentVal < prevVal) inp.classList.add('regress');
-}
-
-function updateDayProgress(dayId) {
-  const dayEl = document.querySelector(`.day-content[data-day="${dayId}"]`);
-  if (!dayEl) return;
-  const total = dayEl.querySelectorAll('.exercise').length;
-  const done = dayEl.querySelectorAll('.exercise.done').length;
-  const pct = total > 0 ? (done / total) * 100 : 0;
-  dayEl.querySelector('.progress-fill').style.width = pct + '%';
-  dayEl.querySelector('.done-count').textContent = done + ' выполнено';
-
-  // Day tab completed marker
-  const allDone = (done === total) && total > 0;
-  const dayTab = document.querySelector(`.day-tab[data-day="${dayId}"]`);
-  const dayCompleteKey = `w${CURRENT_WEEK}_d${dayId}_complete`;
-  if (sGet(dayCompleteKey, '0') === '1') {
-    dayTab?.classList.add('completed');
-    const btn = dayEl.querySelector('.complete-day-btn');
-    if (btn) {
-      btn.classList.add('done');
-      btn.querySelector('.cd-text').textContent = '✓ День завершён';
-    }
-  } else {
-    dayTab?.classList.remove('completed');
-    const btn = dayEl.querySelector('.complete-day-btn');
-    if (btn) {
-      btn.classList.remove('done');
-      btn.querySelector('.cd-text').textContent = 'Отметить день завершённым';
-    }
-  }
-}
-
-function toggleDayComplete(dayId) {
-  const k = `w${CURRENT_WEEK}_d${dayId}_complete`;
-  const cur = sGet(k, '0') === '1';
-  sSet(k, cur ? '0' : '1');
-  updateDayProgress(dayId);
-  updateProgressPage();
-}
-window.toggleDayComplete = toggleDayComplete;
-
-// =============================================
-// === WEEK NAVIGATION ===
-// =============================================
-
-function changeWeek(delta) {
-  const newWeek = CURRENT_WEEK + delta;
-  if (newWeek < 1) return;
-  CURRENT_WEEK = newWeek;
-  sSet('currentWeek', String(CURRENT_WEEK));
-  loadStateForCurrentWeek();
-  updateWeekLabel();
-}
-window.changeWeek = changeWeek;
-
-function updateWeekLabel() {
-  document.getElementById('currentWeekLabel').textContent = `Неделя ${CURRENT_WEEK}`;
-  document.getElementById('weekNumDisplay').textContent = `Нед. ${CURRENT_WEEK}`;
-}
-
-// =============================================
-// === RESET MODAL ===
-// =============================================
-
-function showResetModal() {
-  document.getElementById('resetModal').classList.add('show');
-}
-function closeResetModal() {
-  document.getElementById('resetModal').classList.remove('show');
-}
-window.showResetModal = showResetModal;
-window.closeResetModal = closeResetModal;
-
-function resetCurrentDay() {
-  if (!confirm('Сбросить отметки и веса за текущий день этой недели?')) return;
-  const active = document.querySelector('.day-content.active');
-  if (!active) return;
-  const dayId = active.dataset.day;
-  active.querySelectorAll('.exercise').forEach(ex => {
-    ex.classList.remove('done');
-    sRemove(`w${CURRENT_WEEK}_d${dayId}e${ex.dataset.ex}_done`);
-  });
-  active.querySelectorAll('.weight-input[data-input-key]').forEach(inp => {
-    inp.value = '';
-    sRemove(inp.dataset.inputKey);
-    inp.classList.remove('progress', 'regress');
-  });
-  const ta = active.querySelector('textarea');
-  if (ta) { ta.value = ''; sRemove(ta.dataset.key); }
-  sRemove(`w${CURRENT_WEEK}_d${dayId}_complete`);
-  updateDayProgress(dayId);
-  closeResetModal();
-}
-window.resetCurrentDay = resetCurrentDay;
-
-function resetCurrentWeek() {
-  if (!confirm(`Удалить ВСЕ данные за неделю ${CURRENT_WEEK}? Прошлые недели сохранятся.`)) return;
-  // Remove all keys starting with w{CURRENT_WEEK}_ and notes_w{CURRENT_WEEK}_
-  const toRemove = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k.startsWith(`w${CURRENT_WEEK}_`) || k.startsWith(`notes_w${CURRENT_WEEK}_`)) {
-      toRemove.push(k);
-    }
-  }
-  toRemove.forEach(k => sRemove(k));
-  loadStateForCurrentWeek();
-  updateProgressPage();
-  closeResetModal();
-}
-window.resetCurrentWeek = resetCurrentWeek;
-
-function resetAll() {
-  if (!confirm('УДАЛИТЬ ВСЕ ДАННЫЕ всех недель? Это не восстановить!')) return;
-  if (!confirm('Точно? Все веса, отметки и история будут стёрты.')) return;
-  localStorage.clear();
-  CURRENT_WEEK = 1;
-  sSet('currentWeek', '1');
-  loadStateForCurrentWeek();
-  updateWeekLabel();
-  updateProgressPage();
-  closeResetModal();
-}
-window.resetAll = resetAll;
-
-// =============================================
-// === PROGRESS PAGE ===
-// =============================================
-
-function updateProgressPage() {
-  // Count total workouts (completed days across all weeks)
-  let totalWorkouts = 0;
-  let totalVolumeKg = 0;
-  let maxWeekVisited = 1;
-
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (!k) continue;
-    // Day completes
-    const compMatch = k.match(/^w(\d+)_d\d+_complete$/);
-    if (compMatch && localStorage.getItem(k) === '1') {
-      totalWorkouts++;
-      const w = parseInt(compMatch[1]);
-      if (w > maxWeekVisited) maxWeekVisited = w;
-    }
-    // Volume (kg * reps assumed avg 8)
-    const wMatch = k.match(/^w(\d+)_d(\d+)e(\w+)_s(\d+)$/);
-    if (wMatch) {
-      const val = parseFloat(localStorage.getItem(k));
-      if (!isNaN(val) && val > 0) {
-        totalVolumeKg += val * 8; // grube prib
-      }
-    }
-  }
-
-  document.getElementById('totalWorkouts').textContent = totalWorkouts;
-  document.getElementById('totalVolume').textContent = (totalVolumeKg / 1000).toFixed(1);
-
-  // Current streak: count consecutive weeks (backwards from current) that have >= 1 completed day
-  let streak = 0;
-  for (let w = CURRENT_WEEK; w >= 1; w--) {
-    let weekHasCompleted = false;
-    for (let d = 1; d <= 4; d++) {
-      if (sGet(`w${w}_d${d}_complete`, '0') === '1') {
-        weekHasCompleted = true;
-        break;
-      }
-    }
-    if (weekHasCompleted) streak++;
-    else if (w !== CURRENT_WEEK) break; // if current week empty - don't break, but earlier empty breaks
-  }
-  document.getElementById('currentStreak').textContent = streak;
-
-  // Exercise progress list
-  renderExerciseProgress();
-
-  // Week history
-  renderWeekHistory(maxWeekVisited);
-}
-
-function renderExerciseProgress() {
-  const list = document.getElementById('exerciseProgressList');
-  if (CURRENT_WEEK <= 1) {
-    list.innerHTML = `<div class="empty-state"><div class="icon">📈</div>На второй неделе здесь появится сравнение твоих весов с прошлой неделей по каждому упражнению.</div>`;
-    return;
-  }
-
-  let html = '';
-  let hasAny = false;
-
-  DAYS.forEach(day => {
-    day.exercises.forEach(ex => {
-      const curBest = getBestWeightForExercise(CURRENT_WEEK, day.id, ex.id);
-      const prevBest = getBestWeightForExercise(CURRENT_WEEK - 1, day.id, ex.id);
-
-      if (curBest === 0 && prevBest === 0) return;
-      hasAny = true;
-
-      let deltaHtml = '';
-      if (prevBest === 0 && curBest > 0) {
-        deltaHtml = `<span class="delta new">НОВОЕ</span>`;
-      } else if (curBest > prevBest) {
-        const d = (curBest - prevBest).toFixed(1).replace(/\.0$/, '');
-        deltaHtml = `<span class="delta up">▲ +${d} ${ex.isTime ? 'сек' : 'кг'}</span>`;
-      } else if (curBest < prevBest) {
-        const d = (prevBest - curBest).toFixed(1).replace(/\.0$/, '');
-        deltaHtml = `<span class="delta down">▼ −${d} ${ex.isTime ? 'сек' : 'кг'}</span>`;
-      } else {
-        deltaHtml = `<span class="delta same">= то же</span>`;
-      }
-
-      html += `
-        <div class="exercise-progress-item">
-          <div class="epi-name">${ex.name}</div>
-          <div class="epi-row">
-            <span>Прошлая: <span class="val">${prevBest || '—'}</span> · Текущая: <span class="val">${curBest || '—'}</span></span>
-            ${deltaHtml}
-          </div>
-        </div>
-      `;
-    });
-  });
-
-  if (!hasAny) {
-    list.innerHTML = `<div class="empty-state"><div class="icon">💪</div>Внеси хотя бы один рабочий вес в любое упражнение, и здесь появится сравнение.</div>`;
-  } else {
-    list.innerHTML = html;
-  }
-}
-
-function renderWeekHistory(maxWeek) {
-  const list = document.getElementById('weekHistory');
-  if (maxWeek <= 0) {
-    list.innerHTML = `<div class="empty-state" style="padding:20px;">Здесь будет показано, сколько тренировок ты завершил в каждой неделе.</div>`;
-    return;
-  }
-
-  let html = '';
-  for (let w = 1; w <= Math.max(maxWeek, CURRENT_WEEK); w++) {
-    let done = 0;
-    for (let d = 1; d <= 4; d++) {
-      if (sGet(`w${w}_d${d}_complete`, '0') === '1') done++;
-    }
-    const isCurrent = (w === CURRENT_WEEK);
-    const dots = [1,2,3,4].map(d => {
-      const ok = sGet(`w${w}_d${d}_complete`, '0') === '1';
-      return `<span style="display:inline-block;width:18px;height:18px;border-radius:5px;background:${ok ? '#4ade80' : '#262626'};margin-right:4px;"></span>`;
-    }).join('');
-    html += `
-      <div class="exercise-progress-item" style="${isCurrent ? 'background:rgba(255,107,53,0.05);padding:10px;border-radius:8px;border:1px solid rgba(255,107,53,0.3);' : ''}">
-        <div class="epi-name">Неделя ${w} ${isCurrent ? '(сейчас)' : ''}</div>
-        <div class="epi-row">
-          <span>${dots}</span>
-          <span class="val">${done} / 4</span>
-        </div>
-      </div>
-    `;
-  }
-  list.innerHTML = html;
-}
-
-// =============================================
-// === START ===
-// =============================================
-init();
-
 </script>
+<script src="./journal.js"></script>
 </body>
 </html>
