@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Тренировки">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="application-version" content="3.1.0">
+<meta name="application-version" content="4.0.0">
 <title>Тренировки · ZUBAVW</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" href="./icon-192.png">
@@ -681,7 +681,7 @@
   }
   .pin-error-msg.show { opacity: 1; }
 </style>
-<link rel="stylesheet" href="./app.css?v=3.1">
+<link rel="stylesheet" href="./app.css?v=4">
 </head>
 <body>
 
@@ -732,7 +732,8 @@
   <div class="plan-row">
     <label for="activePlan">План</label>
     <select id="activePlan">
-      <option value="mass">Масса 3+1</option>
+      <option value="mass8" selected>Масса 3+1 · 8 недель</option>
+      <option value="mass">Масса 3+1 · прежний план</option>
       <option value="legacy">Верх / Низ (старый план)</option>
     </select>
   </div>
@@ -756,6 +757,17 @@
 <div class="main-section active" data-section="workouts">
 
 <div class="day-tabs" id="dayTabs" aria-label="День тренировки"></div>
+<details class="cycle-guide" id="cycleGuide" hidden>
+  <summary>Как работать по плану</summary>
+  <ul>
+    <li>Распредели основные дни с отдыхом между ними. Например, А в понедельник, Б в среду, В в пятницу. Если пропустил основной день, сделай его на следующем визите.</li>
+    <li>Число под названием упражнения — цель по рабочим подходам на выбранную неделю. Разминка отдельно. Для фактически выполненного дополнительного подхода используй «+ Подход».</li>
+    <li>Перед первым тяжёлым движением постепенно повышай вес на разминке. Между тяжёлыми подходами отдыхай 2–3 минуты, в изоляции — 1–2 минуты.</li>
+    <li>Дошёл до верхней границы повторов во всех подходах с нужным запасом — в следующий раз прибавь минимальный шаг веса. Для приседа ориентир — 8/8 с запасом 2–3 повтора. Затем прибавь 2,5 кг, если доступно.</li>
+    <li>Если два раза подряд падают повторы и усталость держится между тренировками, на неделю вернись к объёму первой недели и оставляй 3–4 повтора в запасе.</li>
+    <li>На 4-й и 8-й неделе сравни вес и чистые повторы в жиме, армейском жиме, махах и бицепсе. Замеры руки и талии делай в одинаковых условиях.</li>
+  </ul>
+</details>
 
 <!-- Контент дней генерируется JavaScript -->
 <div id="daysContainer"></div>
@@ -774,13 +786,16 @@
     <div id="weekSummary"></div>
   </div>
   <div class="stat-card" id="bodyMetrics" hidden>
-    <h3>Вес и талия</h3>
+    <h3>Вес и замеры</h3>
     <div class="metric-fields">
       <label>Средний утренний вес, кг
         <input class="weight-input" type="text" inputmode="decimal" maxlength="7" data-metric="bodyWeight">
       </label>
       <label>Талия, см
         <input class="weight-input" type="text" inputmode="decimal" maxlength="7" data-metric="waist">
+      </label>
+      <label id="armMetric" hidden>Обхват плеча, см
+        <input class="weight-input" type="text" inputmode="decimal" maxlength="7" data-metric="arm">
       </label>
     </div>
     <p class="card-context metric-trend" id="metricTrend"></p>
@@ -1905,7 +1920,7 @@ const DAYS = [
 ];
 
 </script>
-<script src="./mass-plan.js?v=3.1"></script>
-<script src="./journal.js?v=3.1"></script>
+<script src="./mass-plan.js?v=4"></script>
+<script src="./journal.js?v=4"></script>
 </body>
 </html>

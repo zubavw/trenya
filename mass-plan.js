@@ -71,3 +71,75 @@ const MASS_DAYS = [
     ]
   }
 ];
+
+function cycleExercise(sourceDay, sourceId, id, weeklySets, options = {}) {
+  const optionsByDay = MASS_DAYS[sourceDay - 1].exercises.flatMap(item => [item, ...(item.alternatives ?? [])]);
+  const { alternatives, ...exercise } = optionsByDay.find(item => item.id === sourceId);
+  return { ...exercise, ...options, id, sets: weeklySets[2], weeklySets };
+}
+
+const CYCLE_DAYS = [
+  {
+    id: 1, tab: 'День А', name: 'Грудь, плечи, руки',
+    exercises: [
+      cycleExercise(1, 'e1', 'e1', [2, 3, 3], { start: '57,5 кг, или 55 кг при отсутствии такого шага' }),
+      cycleExercise(2, 'e7', 'e2', [2, 3, 4]),
+      cycleExercise(2, 'e4', 'e3', [1, 2, 2]),
+      cycleExercise(1, 'e6', 'e4', [2, 2, 3], {
+        start: '22,5–25 кг',
+        alternatives: [cycleExercise(1, 'e9', 'e7', [2, 2, 3])]
+      }),
+      cycleExercise(1, 'e10', 'e5', [2, 2, 3]),
+      cycleExercise(1, 'e7', 'e6', [2, 2, 2], { reps: '30–45 сек' })
+    ]
+  },
+  {
+    id: 2, tab: 'День Б', name: 'Широчайшие и ноги',
+    exercises: [
+      cycleExercise(2, 'e3', 'e1', [2, 3, 4]),
+      cycleExercise(1, 'e2', 'e2', [2, 2, 2], {
+        start: '65–70 кг, если разминка уверенная',
+        alternatives: [cycleExercise(3, 'e1', 'e8', [2, 2, 2])]
+      }),
+      cycleExercise(1, 'e3', 'e3', [1, 2, 2], {
+        start: '55 кг',
+        alternatives: [cycleExercise(1, 'e11', 'e9', [1, 2, 2])]
+      }),
+      cycleExercise(1, 'e4', 'e4', [2, 2, 2], {
+        alternatives: [cycleExercise(1, 'e8', 'e10', [2, 2, 2])]
+      }),
+      cycleExercise(2, 'e5', 'e5', [1, 2, 2], {
+        alternatives: [cycleExercise(2, 'e8', 'e11', [1, 2, 2])]
+      }),
+      cycleExercise(1, 'e5', 'e6', [1, 2, 2], { reps: '12–20' }),
+      cycleExercise(2, 'e6', 'e7', [2, 2, 2])
+    ]
+  },
+  {
+    id: 3, tab: 'День В', name: 'Плечи, руки, предплечья',
+    exercises: [
+      cycleExercise(2, 'e1', 'e1', [2, 3, 3]),
+      cycleExercise(3, 'e5', 'e2', [2, 3, 4], {
+        alternatives: [cycleExercise(3, 'e8', 'e8', [2, 3, 4])]
+      }),
+      cycleExercise(3, 'e3', 'e3', [1, 2, 2]),
+      cycleExercise(3, 'e6', 'e4', [2, 2, 3], {
+        alternatives: [cycleExercise(3, 'e9', 'e9', [2, 2, 3], { reps: '8–12' })]
+      }),
+      cycleExercise(3, 'e11', 'e5', [2, 2, 3]),
+      cycleExercise(3, 'e10', 'e6', [1, 2, 2]),
+      {
+        id: 'e7', name: 'Обратные скручивания', sets: 2, weeklySets: [2, 2, 2], reps: '12–20',
+        tech: 'Ляг на спину и согни ноги. На выдохе слегка подкрути таз к рёбрам, затем плавно опусти.',
+        target: 'Прямая мышца живота.'
+      }
+    ]
+  },
+  {
+    id: 4, tab: 'День Г', name: 'Лёгкое закрепление', optional: true,
+    exercises: [
+      cycleExercise(1, 'e5', 'e1', [0, 0, 2], { reps: '12–20' }),
+      cycleExercise(2, 'e5', 'e2', [0, 0, 2], { reps: '12–15' })
+    ]
+  }
+];
