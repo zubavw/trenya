@@ -33,6 +33,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus
 .metric-fields label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
 .metric-trend { margin: 8px 0 0; }
 .rir-input { background: #23201e; }
+.weight-tracker .add-set { display: block; min-height: 43px; margin-top: 8px; padding: 6px 12px; }
+.set-warning { margin: 8px 0 0; color: #ffba89; font-size: 13px; }
 .main-tab, .progress-text, .card-context { color: var(--muted); }
 .main-tab { min-height: 48px; }
 .main-tab.active, .week-display strong, .exercise-title .sets { color: var(--accent); }

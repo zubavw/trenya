@@ -1,9 +1,9 @@
 'use strict';
 
-const cacheName = 'zubavw-trenya-3.0.0';
+const cacheName = 'zubavw-trenya-3.1.0';
 const cachePrefix = 'zubavw-trenya-';
 const home = new URL('./', self.registration.scope);
-const assets = ['index.html', 'app.css?v=3', 'mass-plan.js?v=3', 'journal.js?v=3',
+const assets = ['index.html', 'app.css?v=3.1', 'mass-plan.js?v=3.1', 'journal.js?v=3.1',
   'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const assetURLs = new Set(assets.map(path => new URL(path, home).href));
 
